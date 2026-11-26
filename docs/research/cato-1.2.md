@@ -166,3 +166,48 @@ stellt über die Hälfte der gezogenen public-Texte. Änderungen (`ner_train.py`
   statt ca. 8.400; kiji, gretel, silver vollständig bzw. 2.500).
 - `--ler-repeat 2`: LER-Train doppelt gewichtet.
 - Sonst wie Lauf 2 (ab Cato 1.1, 4 Epochen, Seeds 24 und 7, Auswahl auf LER dev).
+
+### Ergebnis Lauf 3: Cato 1.4 (Kaggle Version 4, fertig 26.11.2026 ca. 21:25)
+
+Version 3 brach ohne Log mit ERROR ab (vermutlich direkt nach dem Dataset-Upload gestartet); Version 4 lief ohne
+Fehler (ca. 2 h 20 min). 19.148 public-Dokumente, LER doppelt, Lernrate 0,0002.
+
+| Epoche (LER dev P / R / F1) | s24 | s7 |
+|---|---|---|
+| Cato 1.1 (Start) | 0,846 / 0,643 / 0,730 | 0,846 / 0,643 / 0,730 |
+| 1 | 0,850 / 0,633 / 0,726 | **0,855 / 0,639 / 0,731** |
+| 2 | 0,849 / 0,630 / 0,723 | 0,854 / 0,635 / 0,729 |
+| 3 | 0,852 / 0,632 / 0,725 | 0,855 / 0,634 / 0,728 |
+| 4 | 0,852 / 0,633 / 0,726 | 0,850 / 0,630 / 0,724 |
+
+s24: keine Epoche besser, kein Modell. s7: Epoche 1 knapp besser (F1 +0,001), gemessen:
+
+| Messung | Cato 1.1 | Cato 1.4 s7 |
+|---|---|---|
+| LER P / R / F1 | 0,917 / 0,775 / 0,840 | 0,919 / 0,778 / 0,843 |
+| LER Fehltreffer auf öffentlichen Referenzen | 21 | 19 |
+| LER RS / GRT / GS gefunden | 0,964 / 0,972 / 0,919 | gleich |
+| Gerichtsentscheidungen: Personen / Firmen / Orte | 814/818, 9/9, 13/13 | 815/818, 9/9, 13/13 |
+| public smartdata R / P | 0,528 / 0,812 | 0,527 / 0,815 |
+| public mapa R / P | 0,484 / 0,431 | gleich |
+| public e3jsi R / P | 0,884 / 0,728 | 0,884 / 0,730 |
+| public urchade R / P | 0,831 / 0,690 | 0,840 / 0,687 |
+| public nobody R / P | 0,910 / 0,760 | 0,942 / 0,783 |
+| public nym R / P | 0,708 / 0,785 | 0,744 / 0,858 |
+| public medical R / P | **0,900** / 0,718 | **0,862** / 0,797 |
+| public grascco R / P | 0,730 / 0,648 | 0,717 / 0,709 |
+| public kiji R / P | 0,843 / 0,818 | 0,885 / 0,823 |
+| public silver R / P | 0,645 / 0,597 | 0,643 / 0,605 |
+| Finanz gretel R / P | 0,697 / 0,306 | 0,682 / 0,321 |
+| Finanz gretel Namen / Firmen | 0,817 / 0,722 | 0,817 / 0,686 |
+| Finanz syntriq R / P, Personen | 0,948 / 0,540, 0,946 | 0,947 / 0,553, 0,944 |
+| Finanz easyoctopus R / P, Personen | 0,891 / 0,814, 0,844 | 0,879 / 0,812, **0,781** |
+
+Seed-Abstand gegen Gewinn: Gewinn auf LER dev (+0,001) liegt weit unter dem Seed-Abstand (s24 ohne Modell).
+
+Regel: Präzision fast überall gleich oder besser, aber urchade (−0,3) und easyoctopus (−0,2) knapp schlechter;
+Personen-Recall: Gerichte +1, LER-Recall +0,3, aber easyoctopus −6,3 (2 von 32 Personen) und syntriq −0,2.
+**Nicht erfüllt** (knapp). Daneben wie in Lauf 1: medical −3,8, Firmen gretel −3,6; Gewinne bei nym, nobody, kiji.
+
+Entscheidung: **nicht übernehmen.** Näher an Cato 1.1 als Lauf 1/2 (kleinere Lernrate wirkt), aber kein stabiler
+Gewinn. Beste Epoche 1, also früher als die letzte: Lauf 4 (Cato 1.5) mit Lernrate 0,0001, sonst gleich, 4 Epochen.
