@@ -633,6 +633,10 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--public", type=Path, help="datasets/public: train splits from public_pii.py (PER/ORG/LOC)")
     ap.add_argument("--public-sources", nargs="*", default=["smartdata", "mapa", "e3jsi", "urchade"])
     ap.add_argument("--public-limit", type=int, default=0, help="documents from --public (0 = all)")
+    ap.add_argument("--public-per-source", type=int, default=0,
+                    help="documents per --public source before --public-limit (0 = no cap per source)")
+    ap.add_argument("--learn-rate", type=float, default=0.0,
+                    help="optimizer learning rate (0 = spaCy default 0.001); lower forgets less with --init")
     ap.add_argument("--base", default="de_core_news_lg",
                     help="spaCy base model to fine-tune, e.g. de_core_news_md (60 MB instead of 610 MB)")
     ap.add_argument("--dev", choices=["auto", "both"], default="auto",
@@ -695,7 +699,14 @@ def collect(args: argparse.Namespace, nlp, rng: random.Random) -> tuple[list[Exa
     if args.public:
         from public_pii import ner_spans  # noqa: PLC0415 - same scripts folder
 
-        pub = ner_spans(args.public, args.public_sources)
+        if args.public_per_source:  # each source capped on its own, so a large one (nym) does not crowd out the rest
+            pub = []
+            for source in args.public_sources:
+                part = ner_spans(args.public, [source])
+                rng.shuffle(part)
+                pub += part[:args.public_per_source]
+        else:
+            pub = ner_spans(args.public, args.public_sources)
         rng.shuffle(pub)
         for text, spans, missing in pub[:args.public_limit or None]:
             if (ex := to_example(nlp, text, spans, missing)) is not None:
@@ -761,7 +772,8 @@ def collect(args: argparse.Namespace, nlp, rng: random.Random) -> tuple[list[Exa
           f"partial {len(partial)} x{args.partial_repeat}, ler {len(ler_examples)} x{args.ler_repeat}, "
           f"feedback {len(fb)} x{args.feedback_repeat}, courts {len(court_ex)} x{args.courts_repeat}, "
           f"org-augmented ler docs {len(ler_aug)}, ler docs with ORG {len(org_ex)} x{args.org_repeat} extra")
-    data = {"germeval": n_ge, "multiconer": n_mc, "public": n_pub, "synthetic": n_syn, "gold_train": len(gold_examples),
+    data = {"germeval": n_ge, "multiconer": n_mc, "public": n_pub, "public_per_source": args.public_per_source,
+            "synthetic": n_syn, "gold_train": len(gold_examples),
             "gold_repeat": args.gold_repeat, "partial": len(partial), "partial_repeat": args.partial_repeat,
             "ler": len(ler_examples), "ler_repeat": args.ler_repeat,
             "feedback": len(fb), "feedback_repeat": args.feedback_repeat,
@@ -787,6 +799,8 @@ def main() -> None:
     # their POS tags. Evaluation runs the full pipeline, so no select_pipes() around it.
     others = [n for n in nlp.pipe_names if n != "ner"]
     optimizer = nlp.resume_training()
+    if args.learn_rate:
+        optimizer.learn_rate = args.learn_rate
     for epoch in range(args.epochs):
         rng.shuffle(examples)
         losses: dict = {}
@@ -805,7 +819,8 @@ def main() -> None:
                 best = epoch + 1
     args.out.mkdir(parents=True, exist_ok=True)  # also when no epoch beat the starting point
     (args.out / "training.json").write_text(json.dumps({
-        "seed": args.seed, "base": args.base, "best_epoch": best, "dev_baseline": base["micro"], "history": history,
+        "seed": args.seed, "base": args.base, "learn_rate": args.learn_rate or 0.001,
+        "best_epoch": best, "dev_baseline": base["micro"], "history": history,
         "data": data,
     }, indent=2), encoding="utf-8")
     print(f"best epoch {best}, dev F1 {best_f1}; model saved to {args.out}")

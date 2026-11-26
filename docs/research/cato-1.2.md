@@ -155,3 +155,14 @@ Quellen verdrängen also alte, statt hinzuzukommen.
 
 Entscheidung: **nicht übernehmen, es gibt kein Modell.** Cato 1.1 bleibt. Weiterführen nur mit geänderter
 Auswahl (z. B. dev-Satz, der nicht nur LER ist, oder höherer LER-Anteil), nicht mit mehr Epochen.
+
+## Lauf 3: Cato 1.4 (gestartet 26.11.2026 abends)
+
+Ursachen aus Lauf 1 und 2: Das Modell vergisst LER (Recall auf LER dev sinkt jede Epoche), und nym (25.000 Dokumente)
+stellt über die Hälfte der gezogenen public-Texte. Änderungen (`ner_train.py`, neue Optionen; Standard unverändert):
+
+- `--learn-rate 0.0002` statt spaCy-Standard 0,001: kleinere Schritte ab Cato 1.1, weniger Vergessen.
+- `--public-per-source 2500 --public-limit 0`: jede Quelle höchstens 2.500 Dokumente, zusammen 19.150 (nym 2.500
+  statt ca. 8.400; kiji, gretel, silver vollständig bzw. 2.500).
+- `--ler-repeat 2`: LER-Train doppelt gewichtet.
+- Sonst wie Lauf 2 (ab Cato 1.1, 4 Epochen, Seeds 24 und 7, Auswahl auf LER dev).
