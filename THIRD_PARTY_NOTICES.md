@@ -125,6 +125,11 @@ data dropped; `packages/core/scripts/public_pii.py`). They are used to measure t
 - gretelai/synthetic_pii_finance_multilingual (Gretel.ai, https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual),
   Apache License 2.0. Changes: German train split only, rows with API keys, passwords, PINs or card security
   codes dropped, labels mapped.
+- silver (`datasets/public/silver/`, raw files in `packages/core/scripts/silver/raw/`): snippets taken from
+  German Commons (coral-nlp, https://huggingface.co/datasets/coral-nlp/german-commons, version 1.1), namely
+  TEDEUTenders (EU procurement notices, PleIAs, https://huggingface.co/datasets/PleIAs/TEDEUTenders), CC BY 4.0,
+  and Wikinews German (https://de.wikinews.org, Wikinews contributors), CC BY 2.5. Changes: snippets of about
+  600–1,400 characters cut from the documents, whitespace normalised, named entities added by an LLM.
 
 Not used: ai4privacy/open-pii-masking-500k (Llama Community License terms and written permission for commercial use),
 ai4privacy openpii-1m/1.5m and subsets (own licence), Babelscape multinerd/wikineural (CC BY-NC-SA 4.0).

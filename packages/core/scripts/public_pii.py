@@ -27,6 +27,8 @@ Sources (German part only, converted to datasets/public/<source>/{train,test}.js
   gretel     gretelai/synthetic_pii_finance_multilingual (Apache-2.0), German train split: bank and finance
              documents. Train only; its test split is measured by finance_data.py. Rows with keys, passwords or
              PINs are dropped.
+  silver     LLM-labelled snippets from German Commons (EU tenders CC BY 4.0, Wikinews CC BY 2.5), built by
+             silver_data.py, not by download. Its test split measures agreement with the silver labels only.
 
 Not included: ai4privacy open-pii-masking-500k (Llama community licence: model naming, "Built with Llama",
 commercial use needs written permission); ai4privacy openpii-1m/1.5m (own licence; the CC BY 4.0 "mini" subsets
@@ -55,7 +57,8 @@ from pathlib import Path
 
 HF = "https://huggingface.co/datasets"
 GRASCCO = "https://zenodo.org/api/records/15747389/files/grascco_pii_2_json.zip/content"
-SOURCES = ["smartdata", "mapa", "e3jsi", "urchade", "nobody", "nym", "medical", "grascco", "kiji", "gretel"]
+SOURCES = ["smartdata", "mapa", "e3jsi", "urchade", "nobody", "nym", "medical", "grascco", "kiji", "gretel", "silver"]
+BUILT_ELSEWHERE = {"silver"}  # LLM labels, silver_data.py; not downloadable
 
 # Source label (lower case) -> our label. Missing labels are dropped.
 LABELS: dict[str, str] = {
@@ -342,6 +345,9 @@ def _join_names(text: str, spans: list[dict]) -> list[dict]:
 
 def cmd_download(data: Path, sources: list[str]) -> None:
     for source in sources:
+        if source in BUILT_ELSEWHERE:
+            print(f"{source}: built by silver_data.py, not downloaded")
+            continue
         for split, docs in convert(source).items():
             if not docs:  # grascco has no train split, gretel no test split here
                 continue

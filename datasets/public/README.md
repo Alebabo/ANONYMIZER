@@ -24,7 +24,10 @@ python packages/core/scripts/ner_train.py ... --public datasets/public [--public
 | [DataikuNLP/kiji-pii-training-data](https://huggingface.co/datasets/DataikuNLP/kiji-pii-training-data) | Apache-2.0 | LLM-written texts from Germany, Austria and Switzerland; German rows without broken umlauts and without passwords/tokens | 5,148 / 592 |
 | [gretelai/synthetic_pii_finance_multilingual](https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual) | Apache-2.0 | German train split: bank and finance documents, rows with keys, passwords or PINs dropped (test split: `finance_data.py`) | 2,363 / – |
 
-GraSCCo is test only (an outside check of medical text); gretel is train only here.
+| silver (own, `packages/core/scripts/silver_data.py`) | CC BY 4.0 (TEDEUTenders) / CC BY 2.5 (Wikinews), via [German Commons](https://huggingface.co/datasets/coral-nlp/german-commons) | 400 EU procurement notices and 600 Wikinews snippets, PER/ORG/LOC plus public bodies and addresses labelled by Claude Haiku subagents (`packages/core/scripts/silver/GUIDE.md`); raw texts and labels in `packages/core/scripts/silver/raw/` | 908 / 92 |
+
+GraSCCo is test only (an outside check of medical text); gretel is train only here. silver's test split measures
+agreement with LLM labels, not the truth (Cato 1.1 on it, 26.11.2026: persons 0.946, companies 0.331, places 0.875).
 E3-JSI, urchade and medical have no test split upstream: every fifth document (by text hash) is held out.
 nym labels companies only sometimes: in NER training, unlabelled names with a legal form ("RideSharePlus AG") are
 left out of the loss instead of being taught as O.
