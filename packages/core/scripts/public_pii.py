@@ -143,6 +143,9 @@ NER_LABELS: dict[str, str | None] = {"person": "PER", "organization": "ORG", "lo
 _TITLE = re.compile(r"^(?:(?:Frau|Herrn?|Hr\.|Fr\.|Dr\.|Prof\.|med\.|jur\.|rer\.|nat\.|Mr\.|Mrs\.|Ms\.)\s+)+")
 _MAPA_NOT_PERSON = {"TITLE", "ROLE", "NATIONALITY", "PROFESSION", "AGE", "MARITAL STATUS", "SEX", "ETHNIC CATEGORY"}
 _LEGAL_FORM_NAME = re.compile(r"(?:\b[A-ZÄÖÜ][\w&.+-]*\s+){1,4}(?:GmbH|AG|KG|OHG|UG|GbR|SE|eG|e\.K\.|KGaA|mbH)\b")
+# medical labels hospitals and practices as public_body; NER learns them as ORG (as Cato 1.1 tags them), otherwise
+# the unlabelled hospital names in other sources teach the model to skip them.
+_HEALTH_FACILITY = re.compile(r"klinik|krankenhaus|hospital|spital|praxis|ambulanz|zentrum", re.I)
 _NYM_SECRETS = {"API_KEY", "PASSWORD", "PIN", "CVV"}
 _KIJI_SECRETS = {"PASSWORD", "SECURITYTOKEN"}
 _GRETEL_SECRETS = {"api_key", "password", "account_pin", "credit_card_security_code"}
@@ -374,6 +377,9 @@ def ner_spans(data: Path, sources: list[str]) -> list[tuple[str, list[tuple[int,
         if not (data / source / "train.jsonl.gz").exists():
             continue
         for _, text, gold in load(data, source, "train"):
+            if source == "medical":
+                gold = [(s, e, "organization" if lab == "public_body" and _HEALTH_FACILITY.search(text[s:e]) else lab)
+                        for s, e, lab in gold]
             spans = []
             # Synthetic sources may give one string two labels; spaCy needs non-overlapping entities.
             for s, e, lab in sorted(gold, key=lambda g: (g[0], -g[1])):  # the longer span wins

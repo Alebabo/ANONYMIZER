@@ -260,3 +260,25 @@ sinkt bei easyoctopus (−6,3) und gretel Namen (−0,2). **Nicht erfüllt.**
 Entscheidung: **nicht übernehmen.** Weitere Lernraten-/Epochen-Läufe bringen voraussichtlich nichts: Lauf 3 und 4
 zeigen dieselben Verluste, unabhängig von Seed und Lernrate. Nächster Schritt ist eine Fehleranalyse (welche Spannen
 auf medical, gretel-Firmen und easyoctopus-Personen verloren gehen), bevor ein Lauf 5 sinnvoll ist.
+
+## Fehleranalyse nach Lauf 4 und Lauf 5: Cato 1.6
+
+Lokaler Vergleich Cato 1.1 gegen Cato 1.5 s24, Stelle für Stelle (gefunden von 1.1, verpasst von 1.5):
+
+- medical: 244 verloren, davon **227 Kliniknamen** (`public_body`: „KLINIKUM STUTTGART“, „Evangelisches Krankenhaus
+  Hamburg“), die Cato 1.1 als ORG erkennt; 10 Adressen. grascco ebenso (8 Kliniken, 9 Orte).
+  Ursache: medical markiert Kliniken als `public_body` → im Training „unbekannt“, während andere Quellen
+  (urchade, kiji, gretel, silver) Kliniknamen ungelabelt (O) enthalten. Das Modell lernt, sie zu übergehen.
+- Adressen: Straßennamen mit Bindestrich („Elzbieta-Rogge-Straße 329“) erkannte die Adressregel nie; Cato 1.1
+  traf sie nur zufällig über NER. **Regel korrigiert** (Commit 60d920c), mit Cato 1.1 gemessen: medical
+  0,900 → 0,932, nym 0,708 → 0,729, kiji 0,843 → 0,852, grascco 0,730 → 0,735, gretel Straßen 0,401 → 0,418,
+  syntriq Adressen typisiert 0,956 → 0,978; LER, Gerichte, Personen unverändert. Präzision als Untergrenze bei
+  urchade/syntriq/medical −0,1 bis −0,2, aber Fehltreffer gleich (syntriq 6.935 gegen 6.934, medical gleich): Eine
+  ganze Adresse ist jetzt ein Treffer statt mehrerer Teiltreffer. Die 2 neuen Treffer ohne Gold auf urchade sind echte
+  Adressen.
+- gretel: 17 Firmen, 13 Straßen (meist ausländische Adressen), 4 Namen; easyoctopus: 2 Personen (eine in
+  französischem Satz).
+
+Lauf 5 (Cato 1.6): wie Lauf 4, dazu in `public_pii.ner_spans` medical-`public_body` mit Klinik-Wort
+(Klinik, Krankenhaus, Hospital, Spital, Praxis, Ambulanz, Zentrum) als ORG (2.819 von 2.822 Spannen).
+Vergleich `cato-1.1-baseline` wird auf Kaggle mit dem Adress-Fix neu gemessen.
