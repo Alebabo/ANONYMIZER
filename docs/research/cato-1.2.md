@@ -10,7 +10,7 @@ Die Transformer (`transformer-ner.md`) wurden nicht übernommen. Stattdessen wir
 Support-Daten (nicht im Repo) erhalten bleibt. Nur Epochen, die auf LER dev besser sind als der Start, werden
 gespeichert.
 
-## Lauf 1: Cato 1.2 (läuft)
+## Lauf 1: Cato 1.2 (fertig, Ergebnis unten)
 
 - Kaggle-Notebook `alessandrobonanno/anonymizer-cato-train`, Version 1, CPU, gestartet 26.11.2026 ca. 14:15.
   Erwartetes Ende grob 18 Uhr (Schätzung).
@@ -56,7 +56,7 @@ Auswerten, sobald `kernels status` COMPLETE zeigt:
 - Rohdaten: `packages/core/scripts/silver/raw/texts.jsonl`, `labels.jsonl`.
 - Nicht von Menschen geprüft. Stichprobe vor einer Übernahme empfohlen (z. B. 50 Texte).
 
-## Lauf 2: Cato 1.3 (vorbereitet, nicht gestartet)
+## Lauf 2: Cato 1.3 (gestartet 26.11.2026 ca. 17:00, ab Cato 1.1, EPOCHS = 4)
 
 `notebooks/kaggle/cato-train/` ist eingestellt auf: Start Cato 1.1, `RUNS` = `cato-1.3-s24`, `cato-1.3-s7`,
 `PUBLIC_SOURCES` = alle aus Lauf 1 plus `kiji gretel silver`, `EPOCHS = 4` (nach Schritt 4 oben ggf. 8).
@@ -83,4 +83,48 @@ Vor dem Start:
 
 ## Ergebnisse
 
-(Lauf 1 und Lauf 2 hier eintragen.)
+### Lauf 1: Cato 1.2 (Kaggle Version 1, fertig 26.11.2026 ca. 16:45)
+
+Ohne Fehler durchgelaufen (ca. 2,5 Stunden statt der geschätzten 4).
+
+- Seed 7: **keine Epoche besser als Cato 1.1 auf LER dev** (F1 0,726 / 0,727 / 0,730 / 0,726 gegen 0,730),
+  `best_epoch` 0, kein Modell, keine Messung.
+- Seed 24: beste Epoche 3 (LER dev F1 0,734 gegen 0,730; P 0,855, R 0,643). Gewinn auf dev: 4 Fehltreffer weniger,
+  gleicher Recall.
+
+| Messung | Cato 1.1 | Cato 1.2 s24 |
+|---|---|---|
+| LER Präzision | 0,917 | 0,918 |
+| LER Recall | 0,775 | **0,767** |
+| LER F1 | 0,840 | 0,836 |
+| LER Fehltreffer auf öffentlichen Referenzen | 21 | 18 |
+| LER Rechtsprechung (RS) / Gerichte (GRT) / Gesetze (GS) gefunden | 0,964 / 0,972 / 0,919 | gleich |
+| Gerichtsentscheidungen: Personen / Firmen / Orte | 814/818, 9/9, 13/13 | gleich |
+| public smartdata R / P | 0,528 / 0,812 | 0,535 / **0,783** |
+| public mapa R / P | 0,484 / 0,431 | 0,471 / 0,429 |
+| public e3jsi R / P | 0,884 / 0,728 | 0,884 / 0,723 |
+| public urchade R / P | 0,831 / 0,690 | 0,844 / 0,679 |
+| public nobody R / P | 0,910 / 0,760 | 0,956 / 0,790 |
+| public nym R / P | 0,708 / 0,785 | 0,766 / 0,893 |
+| public medical R / P | **0,900** / 0,718 | **0,864** / 0,799 |
+| Finanz gretel R / P | 0,697 / 0,306 | 0,696 / 0,318 |
+| Finanz gretel Namen | 0,817 | 0,811 |
+| Finanz gretel Firmen | 0,722 | 0,690 |
+| Finanz syntriq R / P | 0,948 / 0,540 | 0,952 / 0,552 |
+| Finanz syntriq Personen | 0,946 | 0,957 |
+| Finanz easyoctopus R / P | 0,891 / 0,814 | 0,887 / 0,833 |
+| Finanz easyoctopus Personen | 0,844 | 0,844 |
+
+Seed-Abstand gegen Gewinn: Nur einer von zwei Seeds hat überhaupt ein Modell gespeichert, und dessen Vorsprung auf
+LER dev (F1 +0,004) ist kleiner als der Abstand zwischen den Epochen desselben Laufs. Kein stabiler Gewinn.
+
+Regel (Präzision und Personen-Recall dürfen nicht sinken):
+
+- Präzision: **nicht erfüllt.** Besser auf LER, nobody, nym, medical und Finanz; schlechter auf smartdata (−2,9),
+  urchade (−1,1), e3jsi und mapa (je < 1 Punkt).
+- Personen-Recall: **nicht erfüllt.** Gerichte gleich, syntriq +1,1, aber gretel Namen −0,6 und LER-Recall −0,8.
+- Daneben: medical-Recall −3,6, Firmen in gretel −3,2 (wie bei den Transformern); Gewinne bei nobody und nym
+  (+4,6 / +5,8 Recall, je mit höherer Präzision), also auf den neu hinzugekommenen Trainingsquellen.
+
+Entscheidung: **nicht übernehmen.** Cato 1.1 bleibt. Lauf 2 startet weiter ab Cato 1.1 (nicht ab 1.2).
+`best_epoch` = 3 (s24) bzw. 0 (s7), also nicht die letzte Epoche: **Lauf 2 mit `EPOCHS = 4`**.
