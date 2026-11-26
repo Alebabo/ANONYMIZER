@@ -1,7 +1,7 @@
 """Build the Kaggle dataset ZIP from the checked-out repository (tracked files only, LFS files as checked out).
 
     python notebooks/kaggle/make_dataset.py              # -> local/kaggle/anonymizer-tf/anonymizer-tf.zip
-    python -m kaggle datasets version -p local/kaggle/anonymizer-tf -m "<what changed>"
+    cd local/kaggle && python -m kaggle datasets version -p anonymizer-tf -m "<what changed>"
 
 The ZIP holds the same layout as the repository root, so the notebooks find packages/ and datasets/.
 """

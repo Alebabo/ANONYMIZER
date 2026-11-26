@@ -17,7 +17,7 @@ Ablauf:
 
 ```bash
 python notebooks/kaggle/make_dataset.py                                   # ZIP bauen
-python -m kaggle datasets version -p local/kaggle/anonymizer-tf -m "..."  # neue Dataset-Version
+(cd local/kaggle && python -m kaggle datasets version -p anonymizer-tf -m "...")  # neue Dataset-Version
 # warten bis "ready": python -m kaggle datasets status alessandrobonanno/anonymizer-tf
 python -m kaggle kernels push -p notebooks/kaggle/cato-train               # startet einen Lauf (CPU)
 python -m kaggle kernels push -p notebooks/kaggle/tf-train --accelerator NvidiaTeslaT4

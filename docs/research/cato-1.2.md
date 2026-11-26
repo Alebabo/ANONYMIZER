@@ -64,8 +64,11 @@ Vor dem Start:
 
 1. Ergebnis von Lauf 1 auswerten (oben), `EPOCHS` setzen. Falls Cato 1.2 klar besser und regelkonform ist, prüfen,
    ob Lauf 2 von Cato 1.2 statt 1.1 starten soll (`CATO` im Notebook); sonst ab 1.1.
-2. `python notebooks/kaggle/make_dataset.py` und `python -m kaggle datasets version -p local/kaggle/anonymizer-tf
-   -m "..."` (die Dataset-Version mit kiji/gretel/silver/grascco ist erst dann auf Kaggle). Status `ready` abwarten.
+2. Erledigt am 26.11.2026: Kaggle-Dataset `alessandrobonanno/anonymizer-tf` hat eine neue Version mit kiji,
+   gretel, grascco und silver (Stand Commit 8954845). Nur bei weiteren Änderungen neu bauen:
+   `python notebooks/kaggle/make_dataset.py`, dann aus `local/kaggle` heraus
+   `python -m kaggle datasets version -p anonymizer-tf -m "..."` (mit `-p local/kaggle/anonymizer-tf` scheitert
+   der Upload unter Windows), Status `ready` abwarten.
 3. `python -m kaggle kernels push -p notebooks/kaggle/cato-train` (CPU). Nach 10 Minuten Status prüfen: COMPLETE
    so früh heißt gescheitert (Logs).
 4. Auswerten wie Lauf 1, zusätzlich `grascco` und `silver` in `public_test.txt` beachten.
