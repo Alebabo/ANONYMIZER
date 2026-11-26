@@ -1,6 +1,6 @@
 # Public German texts with labelled personal data
 
-German parts of four public datasets, converted to one format (`<source>/{train,test}.jsonl.gz`, one
+German parts of public datasets, converted to one format (`<source>/{train,test}.jsonl.gz`, one
 `{id, text, entities: [{start, end, label}]}` per line). Used to measure the detector and as NER training data:
 
 ```bash
@@ -20,6 +20,11 @@ python packages/core/scripts/ner_train.py ... --public datasets/public [--public
 | [Wismut/nym-pii-multilingual-data](https://huggingface.co/datasets/Wismut/nym-pii-multilingual-data) | MIT | Synthetic support, IT and finance texts, ~20 % with OCR noise; German rows by function words, without documents holding keys or passwords | 24,995 / 1,305 |
 | [masterofaudio2077/medical-pii-multilingual](https://huggingface.co/datasets/masterofaudio2077/medical-pii-multilingual) | Apache-2.0 | LLM-written German letters, forms, reports over a generated fact sheet; hospitals are `public_body` | 2,228 / 543 |
 
+| [GraSCCo_PII v2](https://zenodo.org/records/15747389) (Graz Synthetic Clinical text Corpus, GeMTeX) | CC BY 4.0 | Synthetic German clinical letters (discharge summaries) with hand-made PII annotations; hospitals are `public_body`, titles and ages dropped | – / 63 |
+| [DataikuNLP/kiji-pii-training-data](https://huggingface.co/datasets/DataikuNLP/kiji-pii-training-data) | Apache-2.0 | LLM-written texts from Germany, Austria and Switzerland; German rows without broken umlauts and without passwords/tokens | 5,148 / 592 |
+| [gretelai/synthetic_pii_finance_multilingual](https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual) | Apache-2.0 | German train split: bank and finance documents, rows with keys, passwords or PINs dropped (test split: `finance_data.py`) | 2,363 / – |
+
+GraSCCo is test only (an outside check of medical text); gretel is train only here.
 E3-JSI, urchade and medical have no test split upstream: every fifth document (by text hash) is held out.
 nym labels companies only sometimes: in NER training, unlabelled names with a legal form ("RideSharePlus AG") are
 left out of the loss instead of being taught as O.

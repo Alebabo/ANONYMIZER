@@ -20,6 +20,13 @@ Sources (German part only, converted to datasets/public/<source>/{train,test}.js
   medical    masterofaudio2077/medical-pii-multilingual (Apache-2.0): synthetic German letters, forms and
              reports written by an LLM over a generated fact sheet. Hospitals and practices are public_body.
              No test split upstream: every fifth document is held out.
+  grascco    GraSCCo_PII v2 (Zenodo 15747389, CC BY 4.0): 63 synthetic German clinical letters (discharge
+             summaries) with hand-made PII annotations. Test only (no train split): an outside check of medical text.
+  kiji       DataikuNLP/kiji-pii-training-data (Apache-2.0): LLM-written texts from Germany, Austria and Switzerland.
+             German rows only; rows with broken umlauts (control characters) or with passwords/tokens are dropped.
+  gretel     gretelai/synthetic_pii_finance_multilingual (Apache-2.0), German train split: bank and finance
+             documents. Train only; its test split is measured by finance_data.py. Rows with keys, passwords or
+             PINs are dropped.
 
 Not included: ai4privacy open-pii-masking-500k (Llama community licence: model naming, "Built with Llama",
 commercial use needs written permission); ai4privacy openpii-1m/1.5m (own licence; the CC BY 4.0 "mini" subsets
@@ -43,10 +50,12 @@ import json
 import re
 import sys
 import urllib.request
+import zipfile
 from pathlib import Path
 
 HF = "https://huggingface.co/datasets"
-SOURCES = ["smartdata", "mapa", "e3jsi", "urchade", "nobody", "nym", "medical"]
+GRASCCO = "https://zenodo.org/api/records/15747389/files/grascco_pii_2_json.zip/content"
+SOURCES = ["smartdata", "mapa", "e3jsi", "urchade", "nobody", "nym", "medical", "grascco", "kiji", "gretel"]
 
 # Source label (lower case) -> our label. Missing labels are dropped.
 LABELS: dict[str, str] = {
@@ -93,6 +102,25 @@ LABELS: dict[str, str] = {
 SOURCE_LABELS: dict[str, dict[str, str]] = {
     "nobody": {"organization": "organization"},  # Faker companies, not public bodies
     "medical": {"organization": "public_body", "street": "address"},  # hospitals, practices
+    "grascco": {"name_patient": "person", "name_doctor": "person", "name_relative": "person", "name_ext": "person",
+                "name_username": "username", "date": "date", "date_birth": "date_of_birth", "id": "id_number",
+                "location_city": "location", "location_country": "location", "location_zip": "address",
+                "location_street": "address", "location_hospital": "public_body",
+                "location_organization": "public_body", "contact_phone": "phone", "contact_fax": "phone",
+                "contact_email": "email"},  # name_title, age, profession: no personal data on their own
+    "kiji": {"firstname": "person", "surname": "person", "city": "location", "state": "location",
+             "country": "location", "street": "address", "buildingnum": "address", "zip": "address",
+             "companyname": "organization", "organization": "public_body", "dateofbirth": "date_of_birth",
+             "email": "email", "phonenumber": "phone", "iban": "iban", "taxnum": "tax_number",
+             "nationalid": "id_number", "idcardnum": "id_number", "passportid": "id_number",
+             "driverlicensenum": "id_number", "ssn": "social_security_number", "licenseplatenum": "license_plate",
+             "creditcardnumber": "credit_card", "username": "username"},
+    "gretel": {"name": "person", "first_name": "person", "last_name": "person", "company": "organization",
+               "street_address": "address", "date": "date", "date_of_birth": "date_of_birth",
+               "phone_number": "phone", "email": "email", "iban": "iban", "bban": "account_number",
+               "swift_bic_code": "bic", "credit_card_number": "credit_card", "customer_id": "id_number",
+               "employee_id": "id_number", "driver_license_number": "id_number", "passport_number": "id_number",
+               "ssn": "social_security_number", "ipv4": "ip_address", "ipv6": "ip_address"},
 }
 
 # Our label -> detector types that count as the right type (eval "typed").
@@ -113,6 +141,10 @@ _TITLE = re.compile(r"^(?:(?:Frau|Herrn?|Hr\.|Fr\.|Dr\.|Prof\.|med\.|jur\.|rer\.
 _MAPA_NOT_PERSON = {"TITLE", "ROLE", "NATIONALITY", "PROFESSION", "AGE", "MARITAL STATUS", "SEX", "ETHNIC CATEGORY"}
 _LEGAL_FORM_NAME = re.compile(r"(?:\b[A-ZÄÖÜ][\w&.+-]*\s+){1,4}(?:GmbH|AG|KG|OHG|UG|GbR|SE|eG|e\.K\.|KGaA|mbH)\b")
 _NYM_SECRETS = {"API_KEY", "PASSWORD", "PIN", "CVV"}
+_KIJI_SECRETS = {"PASSWORD", "SECURITYTOKEN"}
+_GRETEL_SECRETS = {"api_key", "password", "account_pin", "credit_card_security_code"}
+# kiji: some umlauts are broken into a control character plus a hex digit ("Z\x0fcrich"); such rows are dropped.
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f]")
 _DE_WORDS = {"der", "die", "das", "und", "ist", "nicht", "mit", "ein", "eine", "von", "zu", "den", "im", "für",
              "auf", "sich", "wurde", "hat"}
 
@@ -262,6 +294,35 @@ def convert(source: str) -> dict[str, list[dict]]:
             ents = json.loads(r["entities"]) if isinstance(r["entities"], str) else r["entities"]
             spans = [s for e in ents if (s := _span(r["text"], e["start"], e["end"], e["label"], source))]
             out["test" if _held_out(r["text"]) else "train"].append({"id": r["id"], "text": r["text"], "entities": spans})
+    elif source == "grascco":
+        with zipfile.ZipFile(io.BytesIO(_fetch(GRASCCO))) as z:
+            for name in sorted(n for n in z.namelist() if n.endswith(".json")):
+                fs = json.loads(z.read(name))["%FEATURE_STRUCTURES"]  # INCEpTION UIMA CAS JSON
+                text = next(x["sofaString"] for x in fs if x.get("%TYPE") == "uima.cas.Sofa")
+                spans = [s for x in fs if x.get("%TYPE") == "webanno.custom.PHI" and x.get("kind")
+                         and (s := _span(text, x.get("begin", 0), x["end"], x["kind"], source))]
+                out["test"].append({"id": Path(name).name.split(".txt")[0], "text": text, "entities": spans})
+    elif source == "kiji":
+        for split in ("train", "test"):
+            for i, r in enumerate(_parquet(f"{HF}/DataikuNLP/kiji-pii-training-data/resolve/main/data/"
+                                           f"{split}-00000-of-00001.parquet")):
+                ents = ast.literal_eval(r["privacy_mask"]) if isinstance(r["privacy_mask"], str) else r["privacy_mask"]
+                if (r["language"] != "German" or _CONTROL.search(r["text"])
+                        or any(e["label"] in _KIJI_SECRETS for e in ents)):
+                    continue
+                spans = _join_names(r["text"], [s for e in ents
+                                                if (s := _span(r["text"], e["start"], e["end"], e["label"], source))])
+                out[split].append({"id": f"kiji:{split}:{i}", "text": r["text"], "entities": spans})
+    elif source == "gretel":
+        url = f"{HF}/gretelai/synthetic_pii_finance_multilingual/resolve/main/data/German_train-00000-of-00001.parquet"
+        for i, r in enumerate(_parquet(url)):
+            ents = json.loads(r["pii_spans"])
+            # The "German" split holds English documents, too (MT940 notes, XBRL, fund reports).
+            if (any(e["label"] in _GRETEL_SECRETS for e in ents)
+                    or sum(w.lower() in _DE_WORDS for w in re.findall(r"\w+", r["generated_text"])) < 3):
+                continue
+            spans = [s for e in ents if (s := _span(r["generated_text"], e["start"], e["end"], e["label"], source))]
+            out["train"].append({"id": f"gretel:{i}", "text": r["generated_text"], "entities": spans})
     else:
         raise ValueError(source)
     return out
@@ -282,6 +343,8 @@ def _join_names(text: str, spans: list[dict]) -> list[dict]:
 def cmd_download(data: Path, sources: list[str]) -> None:
     for source in sources:
         for split, docs in convert(source).items():
+            if not docs:  # grascco has no train split, gretel no test split here
+                continue
             path = data / source / f"{split}.jsonl.gz"
             path.parent.mkdir(parents=True, exist_ok=True)
             # mtime=0: the same data gives the same bytes, so a new download leaves git clean.
@@ -332,6 +395,7 @@ def main() -> None:
         return
     from finance_data import cmd_eval  # noqa: PLC0415 - same scripts folder
 
+    sources = [s for s in sources if (a.data / s / "test.jsonl.gz").exists()]  # gretel: test in finance_data.py
     report = cmd_eval(a.data, sources, a.limit, load_fn=load, type_map=TYPE_MAP, title="public")
     for src, r in report.items():
         print(f"{src}: {r['docs']} docs, masked recall {r['masked_recall']}, precision >= {r['masked_precision_lower_bound']}")

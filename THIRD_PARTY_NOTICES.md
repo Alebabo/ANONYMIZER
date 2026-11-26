@@ -89,7 +89,7 @@ this repository. CoNLL-2003 is not used anywhere in this repository (licence for
 
 ## Public PII and NER datasets (CC BY 4.0, MIT, Apache-2.0)
 
-`datasets/public/` contains the German parts of four datasets in converted form (`{id, text, entities}` per
+`datasets/public/` contains the German parts of the datasets below in converted form (`{id, text, entities}` per
 document, labels mapped to OpenAnonymizer types, person spans without salutation or title, labels without personal
 data dropped; `packages/core/scripts/public_pii.py`). They are used to measure the detector and, through
 `ner_train.py --public`, as NER training data.
@@ -115,6 +115,16 @@ data dropped; `packages/core/scripts/public_pii.py`). They are used to measure t
 - masterofaudio2077/medical-pii-multilingual (https://huggingface.co/datasets/masterofaudio2077/medical-pii-multilingual),
   Apache License 2.0. Changes: German file only, labels mapped (hospitals and practices as public bodies), every
   fifth document (by text hash) held out as test split.
+- GraSCCo_PII v2 (Graz Synthetic Clinical text Corpus with PII annotations, GeMTeX project; Modersohn, Lohr,
+  Hahn et al., https://zenodo.org/records/15747389), CC BY 4.0. Changes: INCEpTION JSON converted to character
+  spans, labels mapped (hospitals and organisations as public bodies; titles, ages and professions dropped);
+  used as test split only.
+- DataikuNLP/kiji-pii-training-data (Dataiku, https://huggingface.co/datasets/DataikuNLP/kiji-pii-training-data),
+  Apache License 2.0. Changes: German rows only, rows with control characters (broken umlauts) or with passwords
+  and security tokens dropped, labels mapped, given name and surname joined to one person span.
+- gretelai/synthetic_pii_finance_multilingual (Gretel.ai, https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual),
+  Apache License 2.0. Changes: German train split only, rows with API keys, passwords, PINs or card security
+  codes dropped, labels mapped.
 
 Not used: ai4privacy/open-pii-masking-500k (Llama Community License terms and written permission for commercial use),
 ai4privacy openpii-1m/1.5m and subsets (own licence), Babelscape multinerd/wikineural (CC BY-NC-SA 4.0).

@@ -60,7 +60,8 @@ def test_ner_spans_skip_overlaps_and_mark_public_bodies_missing(tmp_path):
 def test_committed_data_loads():
     data = Path(__file__).resolve().parents[3] / "datasets" / "public"
     for source in pp.SOURCES:
-        docs = pp.load(data, source)
+        split = "test" if (data / source / "test.jsonl.gz").exists() else "train"  # gretel: train only
+        docs = pp.load(data, source, split)
         assert docs, source
         for _, text, gold in docs[:50]:
             assert all(0 <= s < e <= len(text) and lab in pp.TYPE_MAP | {"public_body": 0, "id_number": 0,
