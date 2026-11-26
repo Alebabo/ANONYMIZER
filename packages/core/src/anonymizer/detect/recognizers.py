@@ -171,7 +171,9 @@ ADDRESS = RegexRecognizer(
         Pattern(
             # Start only at a token start: with a plain \b every part of a long
             # hyphenated chain is a start and the scan becomes quadratic.
-            rf"(?<![\w-])(?:{_CAP}(?:-{_CAP})*{_STREET_SUFFIX}|{_CAP}(?:\s{_CAP})?\s{_STREET_WORD})"
+            # Streets named after people are hyphenated throughout ("Elzbieta-Rogge-Straße 329").
+            rf"(?<![\w-])(?:{_CAP}(?:-{_CAP})*{_STREET_SUFFIX}|{_CAP}(?:-{_CAP})+-{_STREET_WORD}"
+            rf"|{_CAP}(?:\s{_CAP})?\s{_STREET_WORD})"
             rf"\s\d{{1,4}}\s?[a-z]?(?:,?\s+\d{{5}}[ \t]+{_DE_CITY})?(?!\w)",
             0.85,
         ),
