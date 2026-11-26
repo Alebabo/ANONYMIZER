@@ -211,3 +211,52 @@ Personen-Recall: Gerichte +1, LER-Recall +0,3, aber easyoctopus −6,3 (2 von 32
 
 Entscheidung: **nicht übernehmen.** Näher an Cato 1.1 als Lauf 1/2 (kleinere Lernrate wirkt), aber kein stabiler
 Gewinn. Beste Epoche 1, also früher als die letzte: Lauf 4 (Cato 1.5) mit Lernrate 0,0001, sonst gleich, 4 Epochen.
+
+### Ergebnis Lauf 4: Cato 1.5 (Kaggle Version 5, fertig 26.11.2026 ca. 23:50)
+
+Ohne Fehler (ca. 2 h 20 min). Wie Lauf 3, Lernrate 0,0001.
+
+| Epoche (LER dev P / R / F1) | s24 | s7 |
+|---|---|---|
+| Cato 1.1 (Start) | 0,846 / 0,643 / 0,730 | 0,846 / 0,643 / 0,730 |
+| 1 | 0,851 / 0,635 / 0,728 | 0,851 / 0,635 / 0,728 |
+| 2 | **0,859 / 0,638 / 0,732** | **0,855 / 0,639 / 0,731** |
+| 3 | 0,858 / 0,633 / 0,728 | 0,858 / 0,634 / 0,729 |
+| 4 | 0,853 / 0,633 / 0,727 | 0,855 / 0,633 / 0,727 |
+
+Erstmals liefern beide Seeds ein Modell (beste Epoche jeweils 2).
+
+| Messung | Cato 1.1 | Cato 1.5 s24 | Cato 1.5 s7 |
+|---|---|---|---|
+| LER P / R / F1 | 0,917 / 0,775 / 0,840 | 0,919 / 0,778 / 0,843 | 0,917 / 0,778 / 0,842 |
+| LER Fehltreffer auf öffentlichen Referenzen | 21 | 19 | 19 |
+| Gerichtsentscheidungen: Personen / Firmen / Orte | 814/818, 9/9, 13/13 | 815/818, 9/9, 13/13 | 815/818, 9/9, 13/13 |
+| public smartdata R / P | 0,528 / 0,812 | 0,519 / 0,821 | 0,524 / 0,813 |
+| public mapa R / P | 0,484 / 0,431 | 0,471 / 0,429 | 0,481 / 0,436 |
+| public e3jsi R / P | 0,884 / 0,728 | 0,881 / 0,730 | 0,879 / 0,729 |
+| public urchade R / P | 0,831 / 0,690 | 0,839 / 0,688 | 0,840 / 0,688 |
+| public nobody R / P | 0,910 / 0,760 | 0,941 / 0,781 | 0,941 / 0,783 |
+| public nym R / P | 0,708 / 0,785 | 0,742 / 0,860 | 0,745 / 0,860 |
+| public medical R / P | **0,900** / 0,718 | **0,864** / 0,797 | **0,863** / 0,797 |
+| public grascco R / P | 0,730 / 0,648 | 0,724 / 0,714 | 0,717 / 0,709 |
+| public kiji R / P | 0,843 / 0,818 | 0,886 / 0,824 | 0,885 / 0,824 |
+| public silver R / P | 0,645 / 0,597 | 0,646 / 0,606 | 0,645 / 0,604 |
+| Finanz gretel R / P | 0,697 / 0,306 | 0,681 / 0,320 | 0,681 / 0,320 |
+| Finanz gretel Namen / Firmen | 0,817 / 0,722 | 0,815 / 0,688 | 0,815 / 0,686 |
+| Finanz syntriq R / P, Personen | 0,948 / 0,540, 0,946 | 0,948 / 0,553, 0,947 | 0,948 / 0,553, 0,946 |
+| Finanz easyoctopus R / P, Personen | 0,891 / 0,814, 0,844 | 0,879 / 0,812, **0,781** | 0,879 / 0,812, **0,781** |
+
+Seed-Abstand gegen Gewinn: Die Seeds liegen jetzt fast überall innerhalb von 0,01 – die Ergebnisse sind stabil, Gewinne
+und Verluste sind echt.
+
+- Stabile Gewinne: LER (+0,3 Recall), Gerichte (+1 Person), nobody (+3,1), nym (+3,5 R, +7,5 P), kiji (+4,3),
+  Präzision auf medical, grascco, nym, gretel, syntriq.
+- Stabile Verluste: medical-Recall −3,7 (wie in allen Läufen), Firmen gretel −3,5, gretel-Recall −1,6,
+  easyoctopus Personen −6,3 (dieselben 2 von 32 Personen in Lauf 3 und beiden Seeds von Lauf 4).
+
+Regel: Präzision sinkt knapp bei urchade (−0,2) und easyoctopus (−0,2), s24 auch bei mapa (−0,2); Personen-Recall
+sinkt bei easyoctopus (−6,3) und gretel Namen (−0,2). **Nicht erfüllt.**
+
+Entscheidung: **nicht übernehmen.** Weitere Lernraten-/Epochen-Läufe bringen voraussichtlich nichts: Lauf 3 und 4
+zeigen dieselben Verluste, unabhängig von Seed und Lernrate. Nächster Schritt ist eine Fehleranalyse (welche Spannen
+auf medical, gretel-Firmen und easyoctopus-Personen verloren gehen), bevor ein Lauf 5 sinnvoll ist.
