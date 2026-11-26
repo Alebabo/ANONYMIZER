@@ -56,7 +56,7 @@ Auswerten, sobald `kernels status` COMPLETE zeigt:
 - Rohdaten: `packages/core/scripts/silver/raw/texts.jsonl`, `labels.jsonl`.
 - Nicht von Menschen geprüft. Stichprobe vor einer Übernahme empfohlen (z. B. 50 Texte).
 
-## Lauf 2: Cato 1.3 (gestartet 26.11.2026 ca. 17:00, ab Cato 1.1, EPOCHS = 4)
+## Lauf 2: Cato 1.3 (fertig, Ergebnis unten; ab Cato 1.1, EPOCHS = 4)
 
 `notebooks/kaggle/cato-train/` ist eingestellt auf: Start Cato 1.1, `RUNS` = `cato-1.3-s24`, `cato-1.3-s7`,
 `PUBLIC_SOURCES` = alle aus Lauf 1 plus `kiji gretel silver`, `EPOCHS = 4` (nach Schritt 4 oben ggf. 8).
@@ -128,3 +128,30 @@ Regel (Präzision und Personen-Recall dürfen nicht sinken):
 
 Entscheidung: **nicht übernehmen.** Cato 1.1 bleibt. Lauf 2 startet weiter ab Cato 1.1 (nicht ab 1.2).
 `best_epoch` = 3 (s24) bzw. 0 (s7), also nicht die letzte Epoche: **Lauf 2 mit `EPOCHS = 4`**.
+
+### Lauf 2: Cato 1.3 (Kaggle Version 2, fertig 26.11.2026 ca. 18:45)
+
+Ohne Fehler durchgelaufen (ca. 1 h 50 min). Ab Cato 1.1, 4 Epochen, public-Quellen wie Lauf 1 plus kiji, gretel,
+silver.
+
+**Beide Seeds: keine Epoche besser als Cato 1.1 auf LER dev** (`best_epoch` 0, kein Modell, keine Messung):
+
+| Epoche | s24 P / R / F1 | s7 P / R / F1 |
+|---|---|---|
+| Cato 1.1 (Start) | 0,846 / 0,643 / 0,730 | 0,846 / 0,643 / 0,730 |
+| 1 | 0,842 / 0,637 / 0,725 | 0,843 / 0,637 / 0,725 |
+| 2 | 0,842 / 0,633 / 0,723 | 0,842 / 0,625 / 0,718 |
+| 3 | 0,848 / 0,628 / 0,722 | 0,843 / 0,630 / 0,721 |
+| 4 | 0,848 / 0,627 / 0,721 | 0,842 / 0,628 / 0,720 |
+
+Der LER-dev-Recall sinkt mit jeder Epoche, in beiden Seeds gleich: die neuen Quellen ziehen das Modell von
+Rechtstexten weg. Mehr Epochen würden nichts bringen.
+
+Cato 1.1 auf den neuen Test-Splits (Baseline, jetzt mitgemessen): grascco R 0,730 / P ≥ 0,648, kiji 0,843 / 0,818,
+silver 0,645 / 0,597.
+
+Hinweis: `--public-limit 16000` wird nach dem Mischen über alle zehn Quellen gezogen (`ner_train.py`), die neuen
+Quellen verdrängen also alte, statt hinzuzukommen.
+
+Entscheidung: **nicht übernehmen, es gibt kein Modell.** Cato 1.1 bleibt. Weiterführen nur mit geänderter
+Auswahl (z. B. dev-Satz, der nicht nur LER ist, oder höherer LER-Anteil), nicht mit mehr Epochen.
