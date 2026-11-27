@@ -130,6 +130,15 @@ data dropped; `packages/core/scripts/public_pii.py`). They are used to measure t
   TEDEUTenders (EU procurement notices, PleIAs, https://huggingface.co/datasets/PleIAs/TEDEUTenders), CC BY 4.0,
   and Wikinews German (https://de.wikinews.org, Wikinews contributors), CC BY 2.5. Changes: snippets of about
   600–1,400 characters cut from the documents, whitespace normalised, named entities added by an LLM.
+- MobIE (DFKI-SLT, Hennig et al., https://huggingface.co/datasets/DFKI-SLT/mobie), CC BY 4.0. Changes: BIO tags
+  converted to character spans, labels mapped (companies as organisations, other organisations as public bodies,
+  streets as addresses; routes, stops and events dropped), documents also in the smartdata test split dropped.
+- gheim-ch-pii-212k (Joel Barmettler, https://huggingface.co/datasets/joelbarmettler/gheim-ch-pii-212k), CC BY 4.0
+  (texts partly from swiss-ai/apertus-pretrain-sources, Apache-2.0). Changes: German (de_ch) chunks only, a
+  deterministic sample of 12,159 training and 2,000 test chunks, labels mapped (private persons, addresses,
+  account numbers, e-mail, phone, dates).
+- EasyOctopus/german-ticket-privacy-data (https://huggingface.co/datasets/EasyOctopus/german-ticket-privacy-data),
+  Apache License 2.0. Changes: test split only, labels mapped.
 
 Not used: ai4privacy/open-pii-masking-500k (Llama Community License terms and written permission for commercial use),
 ai4privacy openpii-1m/1.5m and subsets (own licence), Babelscape multinerd/wikineural (CC BY-NC-SA 4.0).

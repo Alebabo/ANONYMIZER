@@ -56,8 +56,10 @@ import zipfile
 from pathlib import Path
 
 HF = "https://huggingface.co/datasets"
+DATA = Path("datasets/public")  # default --data; mobie drops documents of the smartdata test split found here
 GRASCCO = "https://zenodo.org/api/records/15747389/files/grascco_pii_2_json.zip/content"
-SOURCES = ["smartdata", "mapa", "e3jsi", "urchade", "nobody", "nym", "medical", "grascco", "kiji", "gretel", "silver"]
+SOURCES = ["smartdata", "mapa", "e3jsi", "urchade", "nobody", "nym", "medical", "grascco", "kiji", "gretel", "silver",
+           "mobie", "gheim", "ticket"]
 BUILT_ELSEWHERE = {"silver"}  # LLM labels, silver_data.py; not downloadable
 
 # Source label (lower case) -> our label. Missing labels are dropped.
@@ -118,6 +120,14 @@ SOURCE_LABELS: dict[str, dict[str, str]] = {
              "nationalid": "id_number", "idcardnum": "id_number", "passportid": "id_number",
              "driverlicensenum": "id_number", "ssn": "social_security_number", "licenseplatenum": "license_plate",
              "creditcardnumber": "credit_card", "username": "username"},
+    # gheim: only private persons, addresses and identifiers are labelled (no organisations, no places)
+    "gheim": {"private_person": "person", "private_address": "address", "account_number": "account_number",
+              "private_email": "email", "private_phone": "phone", "private_date": "date"},
+    "ticket": {"person": "person", "customer_id": "id_number", "bic": "bic", "iban": "iban", "email": "email",
+               "phone": "phone", "date_of_birth": "date_of_birth", "address": "address",
+               "organization": "organization", "account_id": "account_number", "order_id": "id_number",
+               "contract_id": "id_number", "insurance_id": "insurance_number", "tax_id": "tax_id",
+               "payment_card": "credit_card", "ip": "ip_address"},
     "gretel": {"name": "person", "first_name": "person", "last_name": "person", "company": "organization",
                "street_address": "address", "date": "date", "date_of_birth": "date_of_birth",
                "phone_number": "phone", "email": "email", "iban": "iban", "bban": "account_number",
@@ -146,6 +156,14 @@ _LEGAL_FORM_NAME = re.compile(r"(?:\b[A-ZÄÖÜ][\w&.+-]*\s+){1,4}(?:GmbH|AG|KG|
 # medical labels hospitals and practices as public_body; NER learns them as ORG (as Cato 1.1 tags them), otherwise
 # the unlabelled hospital names in other sources teach the model to skip them.
 _HEALTH_FACILITY = re.compile(r"klinik|krankenhaus|hospital|spital|praxis|ambulanz|zentrum", re.I)
+# Sources that label persons but not organisations or places: capitalised words outside a span are left out of the
+# NER loss instead of counting as O, so the model does not unlearn companies and places.
+_PER_ONLY = {"gheim"}
+_CAPITALISED = re.compile(r"(?<![\w-])[A-ZÄÖÜ][\w&.-]*")
+_MOBIE_TAGS = ["date", "disaster-type", "distance", "duration", "event-cause", "location", "location-city",
+               "location-route", "location-stop", "location-street", "money", "number", "organization",
+               "organization-company", "org-position", "percent", "person", "set", "time", "trigger"]
+GHEIM = f"{HF}/joelbarmettler/gheim-ch-pii-212k/resolve/main"
 _NYM_SECRETS = {"API_KEY", "PASSWORD", "PIN", "CVV"}
 _KIJI_SECRETS = {"PASSWORD", "SECURITYTOKEN"}
 _GRETEL_SECRETS = {"api_key", "password", "account_pin", "credit_card_security_code"}
@@ -329,9 +347,51 @@ def convert(source: str) -> dict[str, list[dict]]:
                 continue
             spans = [s for e in ents if (s := _span(r["generated_text"], e["start"], e["end"], e["label"], source))]
             out["train"].append({"id": f"gretel:{i}", "text": r["generated_text"], "entities": spans})
+    elif source == "mobie":
+        # DFKI MobIE (CC BY 4.0): German tweets and traffic reports, gold. Same group and genre as smartdata, so
+        # documents whose text is in the smartdata test split are dropped.
+        names = ["O"] + [f"B-{t}" for t in _MOBIE_TAGS] + [f"I-{t}" for t in _MOBIE_TAGS]
+        smart_test = set()
+        if (DATA / "smartdata" / "test.jsonl.gz").exists():
+            smart_test = {t for _, t, _ in load(DATA, "smartdata", "test")}
+        for split, ours in (("train", "train"), ("validation", "train"), ("test", "test")):
+            for r in _parquet(f"{HF}/DFKI-SLT/mobie/resolve/main/ner/{split}-00000-of-00001.parquet"):
+                tags = [names[t].replace("location-street", "location_street").replace("organization-company",
+                        "organization_company").replace("location-city", "location_city") for t in r["ner_tags"]]
+                tags = [t if t[2:] in ("person", "location", "location_city", "location_street", "organization",
+                                       "organization_company", "date") else "O" for t in tags]
+                conv = from_bio(r["tokens"], tags)
+                if conv and conv[0] not in smart_test:
+                    out[ours].append({"id": f"mobie:{r['id']}", "text": conv[0], "entities": conv[1]})
+    elif source == "gheim":
+        # gheim-ch-pii (CC BY 4.0): Swiss court decisions, parliament, web and synthetic business documents, labelled by
+        # three LLMs plus regexes (silver). German chunks only; at most 15,000 for training and 2,000 for the test.
+        for split, ours, cap in (("train", "train", 15000), ("test", "test", 2000)):
+            n = 0
+            for line in _fetch(f"{GHEIM}/{split}.jsonl").decode("utf-8").splitlines():
+                r = json.loads(line)
+                if r.get("language") != "de_ch" or not _keep(r["id"], 6 if ours == "train" else 1):
+                    continue
+                spans = [sp for e in r["spans"] if (sp := _span(r["text"], e["start"], e["end"], e["label"], source))]
+                out[ours].append({"id": f"gheim:{r['id']}", "text": r["text"], "entities": spans})
+                n += 1
+                if n >= cap:
+                    break
+    elif source == "ticket":
+        # EasyOctopus german-ticket-privacy-data (Apache-2.0): short support replies. Test only: public names
+        # ("pair_name_public") are deliberately not labelled, which would teach NER to skip names.
+        for r in (json.loads(x) for x in _fetch(f"{HF}/EasyOctopus/german-ticket-privacy-data/resolve/main/data/"
+                                                 "test.jsonl").decode("utf-8").splitlines()):
+            spans = [sp for g in r["gold"] if (sp := _span(r["text"], g["start"], g["end"], g["label"], source))]
+            out["test"].append({"id": r["id"], "text": r["text"], "entities": spans})
     else:
         raise ValueError(source)
     return out
+
+
+def _keep(key: str, every: int) -> bool:
+    """Deterministic sample: one document in ``every``."""
+    return int(hashlib.sha1(key.encode()).hexdigest(), 16) % every == 0
 
 
 def _join_names(text: str, spans: list[dict]) -> list[dict]:
@@ -387,6 +447,9 @@ def ner_spans(data: Path, sources: list[str]) -> list[tuple[str, list[tuple[int,
                     spans.append((s, e, NER_LABELS[lab]))
             missing = [(s, e) for s, e, lab in gold if lab in NER_LABELS and NER_LABELS[lab] is None
                        and not any(s < e2 and s2 < e for s2, e2, _ in spans)]
+            if source in _PER_ONLY:
+                missing += [m.span() for m in _CAPITALISED.finditer(text)
+                            if not any(m.start() < e2 and s2 < m.end() for s2, e2, _ in spans)]
             if source == "nym":  # companies are labelled only sometimes: unlabelled legal-form names are not O
                 missing += [m.span() for m in _LEGAL_FORM_NAME.finditer(text)
                             if not any(m.start() < e2 and s2 < m.end() for s2, e2, _ in spans)]

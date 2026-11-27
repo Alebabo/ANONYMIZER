@@ -26,6 +26,10 @@ python packages/core/scripts/ner_train.py ... --public datasets/public [--public
 
 | silver (own, `packages/core/scripts/silver_data.py`) | CC BY 4.0 (TEDEUTenders) / CC BY 2.5 (Wikinews), via [German Commons](https://huggingface.co/datasets/coral-nlp/german-commons) | 400 EU procurement notices and 600 Wikinews snippets, PER/ORG/LOC plus public bodies and addresses labelled by Claude Haiku subagents (`packages/core/scripts/silver/GUIDE.md`); raw texts and labels in `packages/core/scripts/silver/raw/` | 908 / 92 |
 
+| [DFKI-SLT/mobie](https://huggingface.co/datasets/DFKI-SLT/mobie) | CC BY 4.0 | German tweets and traffic reports (gold); companies as `organization`, other organisations as `public_body`; documents also in the smartdata test split dropped | 2,525 / 547 |
+| [joelbarmettler/gheim-ch-pii-212k](https://huggingface.co/datasets/joelbarmettler/gheim-ch-pii-212k) | CC BY 4.0 | Swiss German court decisions, parliament, web and synthetic business documents, private persons, addresses and identifiers labelled by three LLMs plus regexes (silver, no organisations or places: for NER only persons count, capitalised words outside a span are left out of the loss) | 12,159 / 2,000 |
+| [EasyOctopus/german-ticket-privacy-data](https://huggingface.co/datasets/EasyOctopus/german-ticket-privacy-data) | Apache-2.0 | Short support replies; public names are deliberately not labelled, so test only | – / 121 |
+
 GraSCCo is test only (an outside check of medical text); gretel is train only here. silver's test split measures
 agreement with LLM labels, not the truth (Cato 1.1 on it, 26.11.2026: persons 0.946, companies 0.331, places 0.875).
 E3-JSI, urchade and medical have no test split upstream: every fifth document (by text hash) is held out.

@@ -328,3 +328,22 @@ Regel: **nicht erfüllt** (Präzision LER, mapa, urchade; Personen easyoctopus, 
 Entscheidung: **nicht übernehmen.** Über fünf Läufe gleicht jeder Gewinn auf den neuen Quellen einen kleinen Verlust
 woanders aus; LER dev als Auswahl lässt nur Modelle durch, die auf LER gleichauf liegen. Weiteres Nachtraining auf
 Kaggle mit öffentlichen Daten wird nicht empfohlen. Übernehmen: der Adress-Fix (Regel statt Modell, wirkt mit Cato 1.1).
+
+## Ziel > 99 % Recall: Regeln und neue Daten (27.11.2026)
+
+Regeln (Commit 36a8625), gemessen mit Cato 1.1, maskierter Recall vorher → nachher:
+medical 0,932 → 0,988, easyoctopus 0,891 → 0,980, syntriq 0,948 → 0,976, nobody 0,910 → 0,951, kiji 0,852 → 0,896,
+urchade 0,831 → 0,881, nym 0,729 → 0,847, gretel 0,700 → 0,756; LER und Gerichte unverändert. Präzision (Untergrenze)
+meist ±1 Punkt, e3jsi −2,2 und easyoctopus −1,8: die neuen Treffer ohne Gold sind dort fast alle echte Kennnummern
+(Pass-, Ausweis-, Versicherungsnummern, IBAN), die der Datensatz nicht labelt.
+
+Neue offene Daten (Recherche eines Subagenten, Lizenzen geprüft; `datasets/public/README.md`,
+`THIRD_PARTY_NOTICES.md`): MobIE (DFKI, CC BY 4.0, gold), gheim-ch-pii (CC BY 4.0, Schweizer Urteile, Parlament,
+Geschäftsdokumente, silver, nur Personen), EasyOctopus Tickets (Apache-2.0, nur Test). Verworfen: ai4privacy
+200k/300k/400k/500k (NC oder eigene Lizenz), openpii-1.5m (Lizenzangabe widersprüchlich: Tag „other“, Card „CC BY 4.0“
+– vor Nutzung schriftlich klären), WikiNER/Wikipedia (CC BY-SA), Babelscape (NC), WikiANN (Lizenz unklar).
+
+Cato 1.1 mit den neuen Regeln auf den neuen Tests: gheim 0,753 (Personen 0,765), MobIE 0,551 (Orte 0,826,
+Firmen 0,396), Tickets 0,708 (Personen 0,75). Echte Texte zeigen die Lücke bei Namen deutlich.
+
+Lauf 6 (Cato 1.7): wie Lauf 5, dazu mobie und gheim, 3.000 Dokumente je Quelle.
