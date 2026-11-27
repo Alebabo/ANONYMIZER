@@ -427,8 +427,8 @@ Cato 1.1 mit den Recall-Regeln (main, 0051b3a):
 | silver | 0,916 | smartdata | 0,900 |
 | **alle public zusammen** | **0,914** (1.902 von 21.997 verpasst) | **alle Finanz zusammen** | **0,952** (452 von 9.331) |
 
-Cato 1.7 s7 statt 1.1: public zusammen 0,909 → bei gleicher Definition (ohne Straßen-Ausnahme gemessen) +1,2 Punkte,
-Finanz 0,951 (−0,1).
+Cato 1.7 s7 statt 1.1 (gemessen noch ohne die Straßen-Ausnahme): public zusammen 0,898 → 0,909 (+1,1 Punkte),
+Finanz 0,952 → 0,951. Das Nachtraining bringt also gut einen Punkt, die Regeln brachten ein Vielfaches.
 
 Größte verbleibende Lücken (verpasste sensible Stellen, Cato 1.1): gheim Personen 579, nym Adressen 258, gheim
 Adressen 239, nym Personen 159, syntriq Personen 142, gretel Straßen 127, kiji Adressen 101, gretel Namen 93, nym
