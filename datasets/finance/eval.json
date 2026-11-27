@@ -1,24 +1,24 @@
 {
   "gretel": {
     "docs": 453,
-    "seconds": 11.4,
-    "masked_recall": 0.7,
-    "masked_precision_lower_bound": 0.307,
+    "seconds": 11.6,
+    "masked_recall": 0.756,
+    "masked_precision_lower_bound": 0.312,
     "labels": {
       "name": {
         "total": 530,
-        "masked": 0.817,
-        "typed": 0.789
+        "masked": 0.825,
+        "typed": 0.791
       },
       "company": {
         "total": 436,
         "masked": 0.722,
-        "typed": 0.686
+        "typed": 0.683
       },
       "street_address": {
         "total": 282,
-        "masked": 0.418,
-        "typed": 0.284
+        "masked": 0.55,
+        "typed": 0.433
       },
       "date": {
         "total": 118,
@@ -27,7 +27,7 @@
       },
       "phone_number": {
         "total": 49,
-        "masked": 0.857,
+        "masked": 0.918,
         "typed": 0.592
       },
       "time": {
@@ -42,12 +42,12 @@
       },
       "employee_id": {
         "total": 24,
-        "masked": 0.208,
+        "masked": 1.0,
         "typed": null
       },
       "customer_id": {
         "total": 23,
-        "masked": 0.391,
+        "masked": 1.0,
         "typed": 0.174
       },
       "swift_bic_code": {
@@ -57,7 +57,7 @@
       },
       "iban": {
         "total": 19,
-        "masked": 0.895,
+        "masked": 0.947,
         "typed": 0.842
       },
       "last_name": {
@@ -67,7 +67,7 @@
       },
       "bban": {
         "total": 17,
-        "masked": 0.529,
+        "masked": 1.0,
         "typed": null
       },
       "date_of_birth": {
@@ -97,12 +97,12 @@
       },
       "driver_license_number": {
         "total": 9,
-        "masked": 0.556,
+        "masked": 1.0,
         "typed": null
       },
       "ssn": {
         "total": 9,
-        "masked": 0.889,
+        "masked": 1.0,
         "typed": 0.0
       },
       "ipv6": {
@@ -112,7 +112,7 @@
       },
       "api_key": {
         "total": 8,
-        "masked": 0.125,
+        "masked": 0.75,
         "typed": null
       },
       "ipv4": {
@@ -122,7 +122,7 @@
       },
       "user_name": {
         "total": 6,
-        "masked": 0.167,
+        "masked": 0.333,
         "typed": null
       },
       "password": {
@@ -154,19 +154,19 @@
   },
   "syntriq": {
     "docs": 687,
-    "seconds": 27.4,
-    "masked_recall": 0.948,
-    "masked_precision_lower_bound": 0.538,
+    "seconds": 30.2,
+    "masked_recall": 0.976,
+    "masked_precision_lower_bound": 0.539,
     "labels": {
       "PERSON": {
         "total": 2957,
-        "masked": 0.946,
-        "typed": 0.941
+        "masked": 0.952,
+        "typed": 0.947
       },
       "ADDRESS": {
         "total": 1063,
         "masked": 0.999,
-        "typed": 0.978
+        "typed": 0.98
       },
       "EMAIL_ADDRESS": {
         "total": 961,
@@ -180,8 +180,8 @@
       },
       "CUSTOMER_ID": {
         "total": 469,
-        "masked": 0.757,
-        "typed": 0.345
+        "masked": 0.951,
+        "typed": 0.42
       },
       "DATE_OF_BIRTH": {
         "total": 448,
@@ -205,7 +205,7 @@
       },
       "DE_ID_CARD": {
         "total": 110,
-        "masked": 0.709,
+        "masked": 0.9,
         "typed": null
       },
       "CREDIT_CARD": {
@@ -215,12 +215,12 @@
       },
       "DE_KFZ": {
         "total": 97,
-        "masked": 0.588,
+        "masked": 0.897,
         "typed": null
       },
       "DE_HEALTH_INSURANCE": {
         "total": 80,
-        "masked": 0.713,
+        "masked": 1.0,
         "typed": null
       },
       "DE_TAX_NUMBER": {
@@ -230,12 +230,12 @@
       },
       "DE_FUEHRERSCHEIN": {
         "total": 66,
-        "masked": 0.591,
+        "masked": 1.0,
         "typed": null
       },
       "DE_PASSPORT": {
         "total": 61,
-        "masked": 0.721,
+        "masked": 0.934,
         "typed": null
       },
       "DE_LANR": {
@@ -257,9 +257,9 @@
   },
   "easyoctopus": {
     "docs": 176,
-    "seconds": 1.1,
-    "masked_recall": 0.891,
-    "masked_precision_lower_bound": 0.814,
+    "seconds": 1.0,
+    "masked_recall": 0.98,
+    "masked_precision_lower_bound": 0.796,
     "labels": {
       "PERSON": {
         "total": 32,
@@ -308,7 +308,7 @@
       },
       "INSURANCE_ID": {
         "total": 16,
-        "masked": 0.0,
+        "masked": 1.0,
         "typed": null
       },
       "DATE_OF_BIRTH": {
@@ -333,7 +333,7 @@
       },
       "BIC": {
         "total": 16,
-        "masked": 0.562,
+        "masked": 1.0,
         "typed": 0.5
       }
     }
