@@ -804,8 +804,26 @@ def main() -> None:
     for epoch in range(args.epochs):
         rng.shuffle(examples)
         losses: dict = {}
+        skipped = 0
         for batch in minibatch(examples, size=compounding(8.0, 32.0, 1.001)):
-            nlp.update(batch, sgd=optimizer, drop=0.25, losses=losses, exclude=others)
+            try:
+                nlp.update(batch, sgd=optimizer, drop=0.25, losses=losses, exclude=others)
+            except ValueError as err:
+                # E024: an annotation the NER transition system cannot reach (Lauf 6, 27.11.2026). Retry the
+                # batch one example at a time and skip only the broken ones.
+                if "E024" not in str(err):
+                    raise
+                for ex in batch:
+                    try:
+                        nlp.update([ex], sgd=optimizer, drop=0.25, losses=losses, exclude=others)
+                    except ValueError as err2:
+                        if "E024" not in str(err2):
+                            raise
+                        skipped += 1
+                        if skipped <= 5:
+                            print(f"skipped (E024): {ex.reference.text[:120]!r}", flush=True)
+        if skipped:
+            print(f"epoch {epoch + 1}: {skipped} examples skipped (E024)", flush=True)
         with nlp.use_params(optimizer.averages):
             score = evaluate(nlp, dev_docs, args.base)
             f1 = score["micro"]["f1"] or 0.0
