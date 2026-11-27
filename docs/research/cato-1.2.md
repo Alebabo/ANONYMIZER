@@ -347,3 +347,61 @@ Cato 1.1 mit den neuen Regeln auf den neuen Tests: gheim 0,753 (Personen 0,765),
 Firmen 0,396), Tickets 0,708 (Personen 0,75). Echte Texte zeigen die Lücke bei Namen deutlich.
 
 Lauf 6 (Cato 1.7): wie Lauf 5, dazu mobie und gheim, 3.000 Dokumente je Quelle.
+
+### Ergebnis Lauf 6: Cato 1.7 (Kaggle Version 8, fertig 27.11.2026 ca. 14:10)
+
+Version 7 brach bei beiden Seeds sofort mit spaCy-Fehler E024 ab. Ursache: verstümmelte MobIE-Tweets („S törung …
+W ichenstörung“), deren Spannen der NER-Übergangsautomat nicht erreichen kann. Seit Commit 687cb96 überspringt
+`ner_train.py` solche Beispiele einzeln (Lauf 6: je Seed 1 Beispiel). Version 8 ohne Fehler, ca. 3 h.
+26.317 public-Dokumente (je Quelle bis 3.000, dazu mobie und gheim), Lernrate 0,0001, LER doppelt.
+
+| Epoche (LER dev P / R / F1) | s24 | s7 |
+|---|---|---|
+| Cato 1.1 (Start) | 0,846 / 0,643 / 0,730 | 0,846 / 0,643 / 0,730 |
+| 1 | 0,851 / 0,634 / 0,727 | 0,852 / 0,634 / 0,727 |
+| 2 | 0,851 / 0,634 / 0,727 | 0,851 / 0,635 / 0,728 |
+| 3 | 0,853 / 0,638 / 0,730 | **0,857 / 0,638 / 0,731** |
+| 4 | **0,853 / 0,639 / 0,731** | 0,858 / 0,637 / 0,731 |
+
+Beide Seeds mit Modell (s24 Epoche 4, s7 Epoche 3). Vergleich mit Cato 1.1, beide mit den Recall-Regeln:
+
+| Messung (maskierter Recall / Präzision ≥) | Cato 1.1 | Cato 1.7 s24 | Cato 1.7 s7 | Abstand zu 99 % (bester) |
+|---|---|---|---|---|
+| LER P / R / F1 | 0,917 / 0,775 / 0,840 | 0,916 / 0,777 / 0,841 | 0,918 / 0,776 / 0,841 | −21,3 |
+| LER Fehltreffer öffentliche Referenzen | 21 | 20 | 19 | |
+| Gerichte Personen / Firmen / Orte | 814/818, 9/9, 13/13 | 815/818, 9/9, 13/13 | 815/818, 9/9, 13/13 | Personen 99,6 % ✓ |
+| smartdata | 0,529 / 0,812 | 0,518 / 0,823 | 0,518 / 0,823 | −46,1 |
+| mapa | 0,484 / 0,431 | **0,461 / 0,426** | **0,448 / 0,417** | −50,6 |
+| e3jsi | 0,884 / 0,706 | 0,891 / 0,709 | 0,889 / 0,709 | −9,9 |
+| urchade | 0,881 / 0,687 | 0,887 / 0,683 | 0,887 / 0,683 | −10,3 |
+| nobody | 0,951 / 0,754 | 0,958 / 0,772 | 0,955 / 0,772 | −3,2 |
+| nym | 0,847 / 0,803 | 0,872 / 0,871 | 0,872 / 0,872 | −11,8 |
+| medical | 0,988 / 0,715 | **0,995** / 0,802 | **0,995** / 0,801 | ✓ |
+| grascco | 0,749 / 0,640 | 0,746 / 0,712 | 0,750 / 0,708 | −24,0 |
+| kiji | 0,896 / 0,824 | 0,941 / 0,831 | 0,939 / 0,831 | −4,9 |
+| silver | 0,645 / 0,584 | 0,645 / 0,589 | 0,645 / 0,591 | −34,5 |
+| mobie | 0,551 / 0,908 | 0,539 / 0,921 | 0,537 / 0,924 | −45,1 |
+| gheim (echte CH-Texte) | 0,753 / 0,465 | 0,781 / 0,475 | 0,780 / 0,476 | −20,9 |
+| ticket | 0,708 / 0,750 | 0,708 / 0,761 | 0,708 / 0,761 | −28,2 |
+| Finanz gretel | 0,756 / 0,312 | 0,745 / 0,331 | 0,744 / 0,329 | −23,4 |
+| gretel Namen / Firmen / Straßen | 0,825 / 0,722 / 0,550 | 0,823 / 0,697 / 0,525 | 0,823 / 0,695 / 0,521 | |
+| Finanz syntriq, Personen | 0,976 / 0,539, 0,952 | 0,976 / 0,553, 0,951 | 0,976 / 0,552, 0,952 | −1,4 |
+| Finanz easyoctopus, Personen | 0,980 / 0,796, 0,844 | 0,977 / 0,795, **0,812** | 0,977 / 0,795, **0,812** | −1,0 |
+
+Seeds liegen fast überall innerhalb von 0,005: Gewinne und Verluste sind stabil.
+
+- Gewinne: medical 0,995, kiji +4,5, nym +2,5 (Präzision +6,9), gheim +2,8, nobody, e3jsi; Präzision auf
+  medical, grascco, nym, gheim, mobie, gretel, syntriq deutlich höher.
+- Verluste: mapa −2,3/−3,6 (Präzision −0,5/−1,4), smartdata −1,1, mobie −1,2 (trotz Training darauf), gretel −1,1
+  (Firmen −2,5, Straßen −2,5), easyoctopus eine Person weniger (wie Lauf 3–5).
+
+Regel: **nicht erfüllt** (Präzision mapa, urchade −0,4, LER s24 −0,1; Personen easyoctopus −3,2, gretel −0,2).
+
+Entscheidung: **nicht übernehmen.** Gleiches Muster wie Lauf 4 und 5. Übernommen (auf main, 0051b3a) sind die
+Regeln; sie bringen mehr als jedes Nachtraining.
+
+Was bis 99 % fehlt: Kennnummern, Kontakt- und Kontodaten sind mit den Regeln nahe dran (medical 0,99, syntriq 0,98,
+easyoctopus 0,98). Die großen Lücken sind (1) Namen in echten Texten (gheim 0,78, LER Personen 0,90, Tickets
+Personen 0,75), (2) Firmen (LER 0,52, MobIE 0,40, gretel 0,72) und (3) Kategorien, die nicht sensibel sein müssen
+(öffentliche Stellen, Daten, allgemeine Orte: smartdata, mapa, mobie, silver). Ohne Festlegung, was als sensibel
+zählt, ist der Abstand bei (3) nicht sinnvoll messbar.
