@@ -435,3 +435,24 @@ Adressen 239, nym Personen 159, syntriq Personen 142, gretel Straßen 127, kiji 
 Benutzernamen 84, urchade Personen 70. Kennnummern sind bis auf wenige Reste erledigt; was fehlt, sind **Namen und
 Adressen** – vor allem in echten Texten (gheim) und in Formaten ohne Hinweiswort (Tabellen, CSV, Chats, ausländische
 Adressen).
+
+## Fehleranalyse sensibler Recall und Regeln Runde 2 (27.11.2026)
+
+Verpasste sensible Stellen (Cato 1.1 + Regeln Runde 1), nach Muster: Personen 1.227, Adressen 799.
+- Personen: einzelnes Wort 588 (davon gheim 281, meist Richter und Gerichtsschreiber im Schweizer Rubrum:
+  „Gerichtsschreiberin Meier-Wiesner“), voller Name im Fließtext 238, Tabellen/CSV 142, Formularfeld ohne bekanntes
+  Label 78 („PATIENT_NAME=“, „Mitarbeitender:“), Platzhalter 74 („X.________“, „[Arbeitgebername]“: keine
+  Personendaten, Rauschen im Gold), fremde Schrift 39 (gheim enthält auch thailändische, arabische, russische
+  Absätze), kleingeschrieben 38, nach Rolle/Titel 30.
+- Adressen: ohne Hausnummer 351 (gheim: Wohnorte „à Pampigny“), Hausnummer zuerst 223, deutsches Format 128
+  (oft ausländische Straßennamen: „Duukbaan 94“, „Birkedommervej 47“), ausländisch 94 („Apt 711“, „Calle …“).
+
+Neue Regeln: Schweizer Gerichtsrollen (Bundes-/Ersatz-/Sozialversicherungsrichter, Gerichtsschreiber,
+Fürsprecher), weitere Formularfelder (auch klein und in fremder Schrift nach „von:“/„Name:“), Unterschriften nach
+Grußformel und „gez.“, Namensspalten in Tabellen und CSV, ausländische Straßen (vorne oder hinten Hausnummer,
+„Apt 711“).
+
+Messung (Cato 1.1), sensibler Recall: public zusammen 0,914 → **0,930**, Finanz 0,952 → **0,966**; gretel
+0,771 → 0,839, gheim 0,788 → 0,832, nym 0,877 → 0,913, syntriq 0,976 → 0,984, nobody 0,970 → 0,978, kiji 0,945 →
+0,952. LER P 0,917 → 0,916 (Personen-Präzision 0,904 → 0,902), Recall gleich; Gerichte gleich. Präzision sonst
+nym −1,4, gheim −1,1, medical −0,7, smartdata −0,6, gretel +1,4. Tests 423 grün.

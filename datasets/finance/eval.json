@@ -1,27 +1,27 @@
 {
   "gretel": {
     "docs": 453,
-    "seconds": 10.6,
-    "masked_recall": 0.756,
-    "sensitive_recall": 0.771,
-    "sensitive_found": 856,
+    "seconds": 11.9,
+    "masked_recall": 0.799,
+    "sensitive_recall": 0.839,
+    "sensitive_found": 931,
     "sensitive_total": 1110,
-    "masked_precision_lower_bound": 0.312,
+    "masked_precision_lower_bound": 0.326,
     "labels": {
       "name": {
         "total": 530,
-        "masked": 0.825,
-        "typed": 0.791
+        "masked": 0.842,
+        "typed": 0.806
       },
       "company": {
         "total": 436,
         "masked": 0.722,
-        "typed": 0.683
+        "typed": 0.681
       },
       "street_address": {
         "total": 282,
-        "masked": 0.55,
-        "typed": 0.433
+        "masked": 0.784,
+        "typed": 0.723
       },
       "date": {
         "total": 118,
@@ -157,22 +157,22 @@
   },
   "syntriq": {
     "docs": 687,
-    "seconds": 25.4,
-    "masked_recall": 0.976,
-    "sensitive_recall": 0.976,
-    "sensitive_found": 7804,
+    "seconds": 28.9,
+    "masked_recall": 0.984,
+    "sensitive_recall": 0.984,
+    "sensitive_found": 7867,
     "sensitive_total": 7997,
     "masked_precision_lower_bound": 0.539,
     "labels": {
       "PERSON": {
         "total": 2957,
-        "masked": 0.952,
-        "typed": 0.947
+        "masked": 0.973,
+        "typed": 0.968
       },
       "ADDRESS": {
         "total": 1063,
         "masked": 0.999,
-        "typed": 0.98
+        "typed": 0.981
       },
       "EMAIL_ADDRESS": {
         "total": 961,

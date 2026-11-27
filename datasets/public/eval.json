@@ -1,12 +1,12 @@
 {
   "smartdata": {
     "docs": 230,
-    "seconds": 3.3,
+    "seconds": 3.9,
     "masked_recall": 0.529,
     "sensitive_recall": 0.9,
     "sensitive_found": 90,
     "sensitive_total": 100,
-    "masked_precision_lower_bound": 0.812,
+    "masked_precision_lower_bound": 0.806,
     "labels": {
       "location": {
         "total": 458,
@@ -42,7 +42,7 @@
   },
   "mapa": {
     "docs": 558,
-    "seconds": 2.3,
+    "seconds": 2.7,
     "masked_recall": 0.484,
     "sensitive_recall": 0.557,
     "sensitive_found": 44,
@@ -78,7 +78,7 @@
   },
   "e3jsi": {
     "docs": 99,
-    "seconds": 0.9,
+    "seconds": 1.0,
     "masked_recall": 0.884,
     "sensitive_recall": 0.975,
     "sensitive_found": 198,
@@ -164,17 +164,17 @@
   },
   "urchade": {
     "docs": 671,
-    "seconds": 9.0,
-    "masked_recall": 0.881,
-    "sensitive_recall": 0.959,
-    "sensitive_found": 3672,
+    "seconds": 10.4,
+    "masked_recall": 0.884,
+    "sensitive_recall": 0.962,
+    "sensitive_found": 3682,
     "sensitive_total": 3829,
     "masked_precision_lower_bound": 0.687,
     "labels": {
       "person": {
         "total": 1221,
-        "masked": 0.943,
-        "typed": 0.935
+        "masked": 0.946,
+        "typed": 0.939
       },
       "date_of_birth": {
         "total": 498,
@@ -193,8 +193,8 @@
       },
       "address": {
         "total": 396,
-        "masked": 0.851,
-        "typed": 0.801
+        "masked": 0.866,
+        "typed": 0.821
       },
       "public_body": {
         "total": 354,
@@ -265,17 +265,17 @@
   },
   "nobody": {
     "docs": 296,
-    "seconds": 3.2,
-    "masked_recall": 0.951,
-    "sensitive_recall": 0.97,
-    "sensitive_found": 1555,
+    "seconds": 3.9,
+    "masked_recall": 0.958,
+    "sensitive_recall": 0.978,
+    "sensitive_found": 1567,
     "sensitive_total": 1603,
-    "masked_precision_lower_bound": 0.754,
+    "masked_precision_lower_bound": 0.755,
     "labels": {
       "person": {
         "total": 773,
-        "masked": 0.943,
-        "typed": 0.938
+        "masked": 0.959,
+        "typed": 0.953
       },
       "email": {
         "total": 260,
@@ -311,17 +311,17 @@
   },
   "nym": {
     "docs": 1305,
-    "seconds": 11.4,
-    "masked_recall": 0.847,
-    "sensitive_recall": 0.877,
-    "sensitive_found": 3733,
+    "seconds": 12.5,
+    "masked_recall": 0.876,
+    "sensitive_recall": 0.913,
+    "sensitive_found": 3884,
     "sensitive_total": 4255,
-    "masked_precision_lower_bound": 0.803,
+    "masked_precision_lower_bound": 0.789,
     "labels": {
       "person": {
         "total": 903,
-        "masked": 0.824,
-        "typed": 0.816
+        "masked": 0.827,
+        "typed": 0.819
       },
       "id_number": {
         "total": 880,
@@ -330,13 +330,13 @@
       },
       "address": {
         "total": 719,
-        "masked": 0.641,
-        "typed": 0.406
+        "masked": 0.847,
+        "typed": 0.615
       },
       "location": {
         "total": 436,
-        "masked": 0.569,
-        "typed": 0.567
+        "masked": 0.571,
+        "typed": 0.569
       },
       "date": {
         "total": 384,
@@ -407,17 +407,17 @@
   },
   "medical": {
     "docs": 543,
-    "seconds": 24.0,
-    "masked_recall": 0.988,
-    "sensitive_recall": 0.996,
-    "sensitive_found": 4034,
+    "seconds": 24.8,
+    "masked_recall": 0.989,
+    "sensitive_recall": 0.997,
+    "sensitive_found": 4037,
     "sensitive_total": 4050,
-    "masked_precision_lower_bound": 0.715,
+    "masked_precision_lower_bound": 0.708,
     "labels": {
       "person": {
         "total": 1278,
-        "masked": 0.987,
-        "typed": 0.984
+        "masked": 0.99,
+        "typed": 0.987
       },
       "date": {
         "total": 966,
@@ -529,22 +529,22 @@
   },
   "kiji": {
     "docs": 592,
-    "seconds": 7.6,
-    "masked_recall": 0.896,
-    "sensitive_recall": 0.945,
-    "sensitive_found": 2967,
+    "seconds": 8.4,
+    "masked_recall": 0.902,
+    "sensitive_recall": 0.952,
+    "sensitive_found": 2989,
     "sensitive_total": 3140,
     "masked_precision_lower_bound": 0.824,
     "labels": {
       "address": {
         "total": 1368,
-        "masked": 0.926,
-        "typed": 0.686
+        "masked": 0.942,
+        "typed": 0.702
       },
       "location": {
         "total": 927,
-        "masked": 0.723,
-        "typed": 0.718
+        "masked": 0.725,
+        "typed": 0.721
       },
       "person": {
         "total": 791,
@@ -615,12 +615,12 @@
   },
   "silver": {
     "docs": 92,
-    "seconds": 1.8,
-    "masked_recall": 0.645,
+    "seconds": 2.0,
+    "masked_recall": 0.646,
     "sensitive_recall": 0.916,
     "sensitive_found": 141,
     "sensitive_total": 154,
-    "masked_precision_lower_bound": 0.584,
+    "masked_precision_lower_bound": 0.583,
     "labels": {
       "location": {
         "total": 200,
@@ -635,11 +635,11 @@
       "organization": {
         "total": 130,
         "masked": 0.285,
-        "typed": 0.277
+        "typed": 0.269
       },
       "public_body": {
         "total": 73,
-        "masked": 0.356,
+        "masked": 0.37,
         "typed": null
       },
       "address": {
@@ -651,7 +651,7 @@
   },
   "mobie": {
     "docs": 547,
-    "seconds": 3.5,
+    "seconds": 3.6,
     "masked_recall": 0.551,
     "sensitive_recall": 0.714,
     "sensitive_found": 5,
@@ -692,17 +692,17 @@
   },
   "gheim": {
     "docs": 2000,
-    "seconds": 26.8,
-    "masked_recall": 0.753,
-    "sensitive_recall": 0.788,
-    "sensitive_found": 3120,
+    "seconds": 27.3,
+    "masked_recall": 0.78,
+    "sensitive_recall": 0.832,
+    "sensitive_found": 3293,
     "sensitive_total": 3959,
-    "masked_precision_lower_bound": 0.465,
+    "masked_precision_lower_bound": 0.454,
     "labels": {
       "person": {
         "total": 2465,
-        "masked": 0.765,
-        "typed": 0.748
+        "masked": 0.829,
+        "typed": 0.75
       },
       "date": {
         "total": 2267,
@@ -711,8 +711,8 @@
       },
       "address": {
         "total": 1380,
-        "masked": 0.827,
-        "typed": 0.764
+        "masked": 0.837,
+        "typed": 0.765
       },
       "phone": {
         "total": 91,
