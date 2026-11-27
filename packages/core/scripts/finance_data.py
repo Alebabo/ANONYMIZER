@@ -47,6 +47,36 @@ TYPE_MAP: dict[str, set[str]] = {
 }
 
 
+# Labels that are not sensitive on their own (project owner, 27.11.2026): companies, public bodies, places, dates and
+# times, amounts, bank and practice identifiers. Every other label (persons, private addresses, identifiers, account,
+# card and contact data, date of birth, credentials) counts for the "sensitive recall", the >99 % target.
+NOT_SENSITIVE = {"organization", "company", "public_body", "location", "date", "date_time", "time", "money", "bic",
+                 "swift_bic_code", "bank_routing_number", "local_latlng", "de_bsnr"}
+
+
+# smartdata and MobIE are news and traffic reports: their "addresses" are streets and roads, not where someone lives.
+NOT_SENSITIVE_BY_SOURCE = {"smartdata": {"address"}, "mobie": {"address"}}
+
+
+def is_sensitive(label: str, source: str = "") -> bool:
+    return label.lower() not in NOT_SENSITIVE and label.lower() not in NOT_SENSITIVE_BY_SOURCE.get(source, ())
+
+
+def print_report(report: dict) -> None:
+    """Per source: masked recall, sensitive recall and precision bound, then the labels; at the end the sensitive
+    recall over all sources together."""
+    found = total = 0
+    for src, r in report.items():
+        print(f"{src}: {r['docs']} docs, masked recall {r['masked_recall']}, sensitive recall {r['sensitive_recall']}, "
+              f"precision >= {r['masked_precision_lower_bound']}")
+        for k, v in r["labels"].items():
+            print(f"   {k:28} n={v['total']:5}  masked {v['masked']}  typed {v['typed']}")
+        found += r["sensitive_found"]
+        total += r["sensitive_total"]
+    if total:
+        print(f"all: sensitive recall {round(found / total, 4)} ({found}/{total}, missed {total - found})")
+
+
 GRETEL = "https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual/resolve/main/data"
 
 
@@ -114,9 +144,12 @@ def cmd_eval(data: Path, sources: list[str], limit: int | None, load_fn=None, ty
                 if not over and len(misses) < 400:
                     misses.append(f"- {source} {label} `{text[s:e]}` in …{text[max(0, s - 60):e + 30]}…".replace("\n", " "))
         r = lambda a, b: round(a / b, 3) if b else None  # noqa: E731
+        s_found = sum(v for k, v in masked.items() if is_sensitive(k, source))
+        s_total = sum(v for k, v in total.items() if is_sensitive(k, source))
         report[source] = {
             "docs": len(docs), "seconds": round(time.perf_counter() - t0, 1),
             "masked_recall": r(sum(masked.values()), sum(total.values())),
+            "sensitive_recall": r(s_found, s_total), "sensitive_found": s_found, "sensitive_total": s_total,
             "masked_precision_lower_bound": r(n_pred_hit, n_pred),
             "labels": {k: {"total": total[k], "masked": r(masked[k], total[k]),
                            "typed": r(typed[k], total[k]) if k in type_map else None}
@@ -141,11 +174,7 @@ def main() -> None:
     if "gretel" in sources and not (a.data / "raw" / "gretel" / "German_test.parquet").exists():
         print("gretel: not downloaded, skipped (run: finance_data.py download)")
         sources = [s for s in sources if s != "gretel"] or sys.exit(0)
-    report = cmd_eval(a.data, sources, a.limit)
-    for src, r in report.items():
-        print(f"{src}: {r['docs']} docs, masked recall {r['masked_recall']}, precision >= {r['masked_precision_lower_bound']}")
-        for k, v in r["labels"].items():
-            print(f"   {k:28} n={v['total']:5}  masked {v['masked']}  typed {v['typed']}")
+    print_report(cmd_eval(a.data, sources, a.limit))
 
 
 if __name__ == "__main__":

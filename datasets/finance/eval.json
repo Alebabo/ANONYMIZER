@@ -1,8 +1,11 @@
 {
   "gretel": {
     "docs": 453,
-    "seconds": 11.6,
+    "seconds": 10.6,
     "masked_recall": 0.756,
+    "sensitive_recall": 0.771,
+    "sensitive_found": 856,
+    "sensitive_total": 1110,
     "masked_precision_lower_bound": 0.312,
     "labels": {
       "name": {
@@ -154,8 +157,11 @@
   },
   "syntriq": {
     "docs": 687,
-    "seconds": 30.2,
+    "seconds": 25.4,
     "masked_recall": 0.976,
+    "sensitive_recall": 0.976,
+    "sensitive_found": 7804,
+    "sensitive_total": 7997,
     "masked_precision_lower_bound": 0.539,
     "labels": {
       "PERSON": {
@@ -257,8 +263,11 @@
   },
   "easyoctopus": {
     "docs": 176,
-    "seconds": 1.0,
+    "seconds": 0.8,
     "masked_recall": 0.98,
+    "sensitive_recall": 0.978,
+    "sensitive_found": 219,
+    "sensitive_total": 224,
     "masked_precision_lower_bound": 0.796,
     "labels": {
       "PERSON": {

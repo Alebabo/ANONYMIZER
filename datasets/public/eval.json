@@ -1,8 +1,11 @@
 {
   "smartdata": {
     "docs": 230,
-    "seconds": 3.9,
+    "seconds": 3.3,
     "masked_recall": 0.529,
+    "sensitive_recall": 0.9,
+    "sensitive_found": 90,
+    "sensitive_total": 100,
     "masked_precision_lower_bound": 0.812,
     "labels": {
       "location": {
@@ -39,8 +42,11 @@
   },
   "mapa": {
     "docs": 558,
-    "seconds": 2.7,
+    "seconds": 2.3,
     "masked_recall": 0.484,
+    "sensitive_recall": 0.557,
+    "sensitive_found": 44,
+    "sensitive_total": 79,
     "masked_precision_lower_bound": 0.431,
     "labels": {
       "public_body": {
@@ -72,8 +78,11 @@
   },
   "e3jsi": {
     "docs": 99,
-    "seconds": 1.1,
+    "seconds": 0.9,
     "masked_recall": 0.884,
+    "sensitive_recall": 0.975,
+    "sensitive_found": 198,
+    "sensitive_total": 203,
     "masked_precision_lower_bound": 0.706,
     "labels": {
       "person": {
@@ -155,8 +164,11 @@
   },
   "urchade": {
     "docs": 671,
-    "seconds": 10.7,
+    "seconds": 9.0,
     "masked_recall": 0.881,
+    "sensitive_recall": 0.959,
+    "sensitive_found": 3672,
+    "sensitive_total": 3829,
     "masked_precision_lower_bound": 0.687,
     "labels": {
       "person": {
@@ -253,8 +265,11 @@
   },
   "nobody": {
     "docs": 296,
-    "seconds": 3.8,
+    "seconds": 3.2,
     "masked_recall": 0.951,
+    "sensitive_recall": 0.97,
+    "sensitive_found": 1555,
+    "sensitive_total": 1603,
     "masked_precision_lower_bound": 0.754,
     "labels": {
       "person": {
@@ -296,8 +311,11 @@
   },
   "nym": {
     "docs": 1305,
-    "seconds": 14.4,
+    "seconds": 11.4,
     "masked_recall": 0.847,
+    "sensitive_recall": 0.877,
+    "sensitive_found": 3733,
+    "sensitive_total": 4255,
     "masked_precision_lower_bound": 0.803,
     "labels": {
       "person": {
@@ -389,8 +407,11 @@
   },
   "medical": {
     "docs": 543,
-    "seconds": 23.5,
+    "seconds": 24.0,
     "masked_recall": 0.988,
+    "sensitive_recall": 0.996,
+    "sensitive_found": 4034,
+    "sensitive_total": 4050,
     "masked_precision_lower_bound": 0.715,
     "labels": {
       "person": {
@@ -447,8 +468,11 @@
   },
   "grascco": {
     "docs": 63,
-    "seconds": 3.8,
+    "seconds": 4.7,
     "masked_recall": 0.749,
+    "sensitive_recall": 0.888,
+    "sensitive_found": 485,
+    "sensitive_total": 546,
     "masked_precision_lower_bound": 0.64,
     "labels": {
       "date": {
@@ -505,8 +529,11 @@
   },
   "kiji": {
     "docs": 592,
-    "seconds": 7.0,
+    "seconds": 7.6,
     "masked_recall": 0.896,
+    "sensitive_recall": 0.945,
+    "sensitive_found": 2967,
+    "sensitive_total": 3140,
     "masked_precision_lower_bound": 0.824,
     "labels": {
       "address": {
@@ -588,8 +615,11 @@
   },
   "silver": {
     "docs": 92,
-    "seconds": 1.7,
+    "seconds": 1.8,
     "masked_recall": 0.645,
+    "sensitive_recall": 0.916,
+    "sensitive_found": 141,
+    "sensitive_total": 154,
     "masked_precision_lower_bound": 0.584,
     "labels": {
       "location": {
@@ -616,6 +646,164 @@
         "total": 24,
         "masked": 0.875,
         "typed": 0.208
+      }
+    }
+  },
+  "mobie": {
+    "docs": 547,
+    "seconds": 3.5,
+    "masked_recall": 0.551,
+    "sensitive_recall": 0.714,
+    "sensitive_found": 5,
+    "sensitive_total": 7,
+    "masked_precision_lower_bound": 0.908,
+    "labels": {
+      "location": {
+        "total": 1095,
+        "masked": 0.826,
+        "typed": 0.823
+      },
+      "address": {
+        "total": 341,
+        "masked": 0.085,
+        "typed": 0.059
+      },
+      "date": {
+        "total": 224,
+        "masked": 0.08,
+        "typed": 0.08
+      },
+      "organization": {
+        "total": 222,
+        "masked": 0.396,
+        "typed": 0.365
+      },
+      "public_body": {
+        "total": 22,
+        "masked": 0.364,
+        "typed": null
+      },
+      "person": {
+        "total": 7,
+        "masked": 0.714,
+        "typed": 0.571
+      }
+    }
+  },
+  "gheim": {
+    "docs": 2000,
+    "seconds": 26.8,
+    "masked_recall": 0.753,
+    "sensitive_recall": 0.788,
+    "sensitive_found": 3120,
+    "sensitive_total": 3959,
+    "masked_precision_lower_bound": 0.465,
+    "labels": {
+      "person": {
+        "total": 2465,
+        "masked": 0.765,
+        "typed": 0.748
+      },
+      "date": {
+        "total": 2267,
+        "masked": 0.691,
+        "typed": 0.658
+      },
+      "address": {
+        "total": 1380,
+        "masked": 0.827,
+        "typed": 0.764
+      },
+      "phone": {
+        "total": 91,
+        "masked": 0.934,
+        "typed": 0.835
+      },
+      "email": {
+        "total": 13,
+        "masked": 0.231,
+        "typed": 0.154
+      },
+      "account_number": {
+        "total": 10,
+        "masked": 0.6,
+        "typed": null
+      }
+    }
+  },
+  "ticket": {
+    "docs": 121,
+    "seconds": 0.4,
+    "masked_recall": 0.708,
+    "sensitive_recall": 0.708,
+    "sensitive_found": 51,
+    "sensitive_total": 72,
+    "masked_precision_lower_bound": 0.75,
+    "labels": {
+      "id_number": {
+        "total": 25,
+        "masked": 0.48,
+        "typed": null
+      },
+      "person": {
+        "total": 24,
+        "masked": 0.75,
+        "typed": 0.75
+      },
+      "email": {
+        "total": 5,
+        "masked": 1.0,
+        "typed": 1.0
+      },
+      "address": {
+        "total": 4,
+        "masked": 1.0,
+        "typed": 1.0
+      },
+      "phone": {
+        "total": 4,
+        "masked": 1.0,
+        "typed": 1.0
+      },
+      "account_number": {
+        "total": 2,
+        "masked": 0.5,
+        "typed": null
+      },
+      "iban": {
+        "total": 2,
+        "masked": 1.0,
+        "typed": 1.0
+      },
+      "credit_card": {
+        "total": 1,
+        "masked": 1.0,
+        "typed": 1.0
+      },
+      "username": {
+        "total": 1,
+        "masked": 0.0,
+        "typed": 0.0
+      },
+      "tax_id": {
+        "total": 1,
+        "masked": 1.0,
+        "typed": 1.0
+      },
+      "ip_address": {
+        "total": 1,
+        "masked": 1.0,
+        "typed": 1.0
+      },
+      "date_of_birth": {
+        "total": 1,
+        "masked": 1.0,
+        "typed": 1.0
+      },
+      "insurance_number": {
+        "total": 1,
+        "masked": 1.0,
+        "typed": null
       }
     }
   }

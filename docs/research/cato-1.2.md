@@ -405,3 +405,33 @@ easyoctopus 0,98). Die großen Lücken sind (1) Namen in echten Texten (gheim 0,
 Personen 0,75), (2) Firmen (LER 0,52, MobIE 0,40, gretel 0,72) und (3) Kategorien, die nicht sensibel sein müssen
 (öffentliche Stellen, Daten, allgemeine Orte: smartdata, mapa, mobie, silver). Ohne Festlegung, was als sensibel
 zählt, ist der Abstand bei (3) nicht sinnvoll messbar.
+
+## Sensibler Recall (Festlegung 27.11.2026)
+
+Als sensibel zählt alles außer Firmen, öffentlichen Stellen, Orten, Daten und Uhrzeiten, Beträgen sowie Bank- und
+Praxiskennungen (BIC, BSNR); bei smartdata und MobIE (Nachrichten, Verkehrsmeldungen) auch Straßen. Das Ziel
+> 99 % gilt für den sensiblen Recall (`finance_data.py` / `public_pii.py eval`, Zeile „sensitive recall“ je Quelle
+und „all“ über alle Quellen).
+
+Cato 1.1 mit den Recall-Regeln (main, 0051b3a):
+
+| Quelle | sensibler Recall | Quelle | sensibler Recall |
+|---|---|---|---|
+| medical | **0,996** | nym | 0,877 |
+| syntriq | 0,976 | grascco | 0,888 |
+| easyoctopus | 0,978 | gheim (echte CH-Texte) | 0,788 |
+| e3jsi | 0,975 | gretel | 0,771 |
+| nobody | 0,970 | mobie | 0,714 |
+| urchade | 0,959 | ticket | 0,708 |
+| kiji | 0,945 | mapa | 0,557 |
+| silver | 0,916 | smartdata | 0,900 |
+| **alle public zusammen** | **0,914** (1.902 von 21.997 verpasst) | **alle Finanz zusammen** | **0,952** (452 von 9.331) |
+
+Cato 1.7 s7 statt 1.1: public zusammen 0,909 → bei gleicher Definition (ohne Straßen-Ausnahme gemessen) +1,2 Punkte,
+Finanz 0,951 (−0,1).
+
+Größte verbleibende Lücken (verpasste sensible Stellen, Cato 1.1): gheim Personen 579, nym Adressen 258, gheim
+Adressen 239, nym Personen 159, syntriq Personen 142, gretel Straßen 127, kiji Adressen 101, gretel Namen 93, nym
+Benutzernamen 84, urchade Personen 70. Kennnummern sind bis auf wenige Reste erledigt; was fehlt, sind **Namen und
+Adressen** – vor allem in echten Texten (gheim) und in Formaten ohne Hinweiswort (Tabellen, CSV, Chats, ausländische
+Adressen).
