@@ -1,136 +1,127 @@
 {
   "gretel": {
     "docs": 453,
-    "seconds": 11.9,
-    "masked_recall": 0.799,
-    "sensitive_recall": 0.839,
-    "sensitive_found": 931,
-    "sensitive_total": 1110,
-    "masked_precision_lower_bound": 0.326,
+    "seconds": 8.4,
+    "masked_recall": 0.83,
+    "sensitive_recall": 0.861,
+    "sensitive_found": 736,
+    "sensitive_total": 855,
+    "skipped_docs": 71,
+    "masked_precision_lower_bound": 0.327,
     "labels": {
       "name": {
-        "total": 530,
-        "masked": 0.842,
-        "typed": 0.806
+        "total": 418,
+        "masked": 0.866,
+        "typed": 0.823
       },
       "company": {
-        "total": 436,
-        "masked": 0.722,
-        "typed": 0.681
+        "total": 344,
+        "masked": 0.767,
+        "typed": 0.727
       },
       "street_address": {
-        "total": 282,
-        "masked": 0.784,
-        "typed": 0.723
+        "total": 206,
+        "masked": 0.782,
+        "typed": 0.733
       },
       "date": {
-        "total": 118,
-        "masked": 0.966,
-        "typed": 0.958
+        "total": 100,
+        "masked": 1.0,
+        "typed": 0.99
       },
       "phone_number": {
-        "total": 49,
-        "masked": 0.918,
-        "typed": 0.592
+        "total": 39,
+        "masked": 0.974,
+        "typed": 0.667
       },
       "time": {
-        "total": 36,
-        "masked": 0.139,
+        "total": 32,
+        "masked": 0.156,
         "typed": null
       },
       "email": {
-        "total": 33,
-        "masked": 0.909,
-        "typed": 0.909
+        "total": 27,
+        "masked": 0.963,
+        "typed": 0.963
       },
       "employee_id": {
-        "total": 24,
+        "total": 21,
         "masked": 1.0,
         "typed": null
-      },
-      "customer_id": {
-        "total": 23,
-        "masked": 1.0,
-        "typed": 0.174
-      },
-      "swift_bic_code": {
-        "total": 22,
-        "masked": 0.273,
-        "typed": 0.273
       },
       "iban": {
-        "total": 19,
-        "masked": 0.947,
-        "typed": 0.842
-      },
-      "last_name": {
-        "total": 19,
-        "masked": 0.579,
-        "typed": 0.526
-      },
-      "bban": {
-        "total": 17,
-        "masked": 1.0,
-        "typed": null
-      },
-      "date_of_birth": {
         "total": 17,
         "masked": 0.941,
-        "typed": 0.941
+        "typed": 0.824
+      },
+      "customer_id": {
+        "total": 16,
+        "masked": 1.0,
+        "typed": 0.25
+      },
+      "bban": {
+        "total": 14,
+        "masked": 1.0,
+        "typed": null
       },
       "first_name": {
-        "total": 16,
-        "masked": 0.812,
-        "typed": 0.812
+        "total": 12,
+        "masked": 0.833,
+        "typed": 0.833
       },
-      "bank_routing_number": {
-        "total": 15,
-        "masked": 1.0,
-        "typed": null
-      },
-      "passport_number": {
+      "date_of_birth": {
         "total": 12,
         "masked": 1.0,
-        "typed": null
+        "typed": 1.0
       },
-      "account_pin": {
+      "last_name": {
+        "total": 10,
+        "masked": 0.6,
+        "typed": 0.5
+      },
+      "swift_bic_code": {
+        "total": 9,
+        "masked": 0.556,
+        "typed": 0.556
+      },
+      "bank_routing_number": {
         "total": 9,
         "masked": 1.0,
         "typed": null
       },
       "driver_license_number": {
-        "total": 9,
+        "total": 8,
         "masked": 1.0,
         "typed": null
-      },
-      "ssn": {
-        "total": 9,
-        "masked": 1.0,
-        "typed": 0.0
       },
       "ipv6": {
         "total": 8,
         "masked": 1.0,
         "typed": null
       },
-      "api_key": {
-        "total": 8,
-        "masked": 0.75,
-        "typed": null
-      },
-      "ipv4": {
+      "passport_number": {
         "total": 7,
         "masked": 1.0,
         "typed": null
       },
-      "user_name": {
-        "total": 6,
-        "masked": 0.333,
+      "api_key": {
+        "total": 7,
+        "masked": 0.857,
         "typed": null
       },
-      "password": {
-        "total": 5,
-        "masked": 0.0,
+      "account_pin": {
+        "total": 6,
+        "masked": 1.0,
+        "typed": null
+      },
+      "ssn": {
+        "total": 6,
+        "masked": 1.0,
+        "typed": 0.0
+      },
+      "ipv4": {
+        "total": 6,
+        "masked": 1.0,
         "typed": null
       },
       "credit_card_number": {
@@ -143,13 +134,23 @@
         "masked": 1.0,
         "typed": null
       },
+      "user_name": {
+        "total": 4,
+        "masked": 0.5,
+        "typed": null
+      },
+      "password": {
+        "total": 4,
+        "masked": 0.0,
+        "typed": null
+      },
       "credit_card_security_code": {
-        "total": 3,
+        "total": 2,
         "masked": 0.0,
         "typed": null
       },
       "date_time": {
-        "total": 2,
+        "total": 1,
         "masked": 1.0,
         "typed": 1.0
       }
@@ -157,30 +158,31 @@
   },
   "syntriq": {
     "docs": 687,
-    "seconds": 28.9,
+    "seconds": 24.2,
     "masked_recall": 0.984,
     "sensitive_recall": 0.984,
-    "sensitive_found": 7867,
-    "sensitive_total": 7997,
+    "sensitive_found": 7862,
+    "sensitive_total": 7991,
+    "skipped_docs": 1,
     "masked_precision_lower_bound": 0.539,
     "labels": {
       "PERSON": {
-        "total": 2957,
+        "total": 2955,
         "masked": 0.973,
         "typed": 0.968
       },
       "ADDRESS": {
-        "total": 1063,
+        "total": 1062,
         "masked": 0.999,
         "typed": 0.981
       },
       "EMAIL_ADDRESS": {
-        "total": 961,
+        "total": 960,
         "masked": 0.999,
         "typed": 0.999
       },
       "PHONE_NUMBER": {
-        "total": 837,
+        "total": 836,
         "masked": 1.0,
         "typed": 0.969
       },
@@ -210,8 +212,8 @@
         "typed": 1.0
       },
       "DE_ID_CARD": {
-        "total": 110,
-        "masked": 0.9,
+        "total": 109,
+        "masked": 0.908,
         "typed": null
       },
       "CREDIT_CARD": {
@@ -268,6 +270,7 @@
     "sensitive_recall": 0.978,
     "sensitive_found": 219,
     "sensitive_total": 224,
+    "skipped_docs": 0,
     "masked_precision_lower_bound": 0.796,
     "labels": {
       "PERSON": {
