@@ -282,3 +282,49 @@ Lokaler Vergleich Cato 1.1 gegen Cato 1.5 s24, Stelle für Stelle (gefunden von 
 Lauf 5 (Cato 1.6): wie Lauf 4, dazu in `public_pii.ner_spans` medical-`public_body` mit Klinik-Wort
 (Klinik, Krankenhaus, Hospital, Spital, Praxis, Ambulanz, Zentrum) als ORG (2.819 von 2.822 Spannen).
 Vergleich `cato-1.1-baseline` wird auf Kaggle mit dem Adress-Fix neu gemessen.
+
+### Ergebnis Lauf 5: Cato 1.6 (Kaggle Version 6, fertig 27.11.2026 nachts)
+
+Ohne Fehler. Wie Lauf 4, dazu Kliniken aus medical als ORG; Vergleich `cato-1.1-baseline` jetzt mit Adress-Fix.
+
+| Epoche (LER dev P / R / F1) | s24 | s7 |
+|---|---|---|
+| Cato 1.1 (Start) | 0,846 / 0,643 / 0,730 | 0,846 / 0,643 / 0,730 |
+| 1 | 0,850 / 0,635 / 0,727 | 0,851 / 0,640 / 0,731 |
+| 2 | 0,854 / 0,638 / 0,730 | **0,856 / 0,640 / 0,733** |
+| 3 | 0,850 / 0,632 / 0,725 | 0,854 / 0,634 / 0,728 |
+| 4 | 0,854 / 0,634 / 0,728 | 0,854 / 0,635 / 0,729 |
+
+s24: Epoche 2 nur gleich gut wie der Start (0,730), daher kein Modell. s7: Epoche 2, gemessen:
+
+| Messung | Cato 1.1 + Adress-Fix | Cato 1.6 s7 |
+|---|---|---|
+| LER P / R / F1 | 0,917 / 0,775 / 0,840 | **0,915** / 0,778 / 0,841 |
+| LER Fehltreffer auf öffentlichen Referenzen | 21 | 20 |
+| LER RS / GRT / GS gefunden | 0,964 / 0,972 / 0,919 | gleich |
+| Gerichtsentscheidungen: Personen / Firmen / Orte | 814/818, 9/9, 13/13 | 815/818, 9/9, 13/13 |
+| public smartdata R / P | 0,528 / 0,812 | 0,527 / 0,817 |
+| public mapa R / P | 0,484 / 0,431 | **0,461 / 0,423** |
+| public e3jsi R / P | 0,884 / 0,728 | 0,894 / 0,731 |
+| public urchade R / P | 0,831 / 0,689 | 0,842 / **0,685** |
+| public nobody R / P | 0,910 / 0,762 | 0,941 / 0,783 |
+| public nym R / P | 0,729 / 0,788 | 0,765 / 0,862 |
+| public medical R / P | 0,932 / 0,717 | **0,940** / 0,805 |
+| public grascco R / P | 0,735 / 0,649 | 0,726 / 0,713 |
+| public kiji R / P | 0,852 / 0,819 | 0,894 / 0,824 |
+| public silver R / P | 0,645 / 0,597 | 0,646 / 0,604 |
+| Finanz gretel R / P | 0,700 / 0,307 | 0,683 / 0,321 |
+| Finanz gretel Namen / Firmen / Straßen | 0,817 / 0,722 / 0,418 | 0,815 / 0,690 / 0,369 |
+| Finanz syntriq R / P, Personen | 0,948 / 0,538, 0,946 | 0,948 / 0,549, 0,945 |
+| Finanz easyoctopus R / P, Personen | 0,891 / 0,814, 0,844 | 0,883 / 0,813, **0,812** |
+
+- Kliniken: wirkt. medical-Recall erstmals über Cato 1.1 (0,940 gegen 0,932, Präzision +8,8). grascco noch −0,9.
+- easyoctopus Personen: 1 statt 2 Personen verloren.
+- Neu schlechter: mapa (R −2,3, P −0,8), LER-Präzision −0,2, urchade-Präzision −0,4.
+- Nur ein Seed mit Modell.
+
+Regel: **nicht erfüllt** (Präzision LER, mapa, urchade; Personen easyoctopus, gretel, syntriq).
+
+Entscheidung: **nicht übernehmen.** Über fünf Läufe gleicht jeder Gewinn auf den neuen Quellen einen kleinen Verlust
+woanders aus; LER dev als Auswahl lässt nur Modelle durch, die auf LER gleichauf liegen. Weiteres Nachtraining auf
+Kaggle mit öffentlichen Daten wird nicht empfohlen. Übernehmen: der Adress-Fix (Regel statt Modell, wirkt mit Cato 1.1).
