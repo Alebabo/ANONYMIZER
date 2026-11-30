@@ -75,6 +75,7 @@ class ProtectResponse(BaseModel):
     allowed: bool
     text: str | None
     preview_text: str | None = None
+    preview_leaks: list[str] = Field(default_factory=list, description="entity types still readable in preview_text")
     risk: RiskLevel
     decision: PolicyDecision
     classification: DocumentClassification

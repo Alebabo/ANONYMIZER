@@ -161,7 +161,9 @@ class OpenAnonymizer:
         kept = [d.text for d in detections if methods[d.id] == Method.KEEP]
         leaks = self._leaks(out, active, kept)
         if leaks and self.config.strict:
-            raise LeakError(f"{len(leaks)} original value(s) still present after anonymization")
+            types = sorted({d.entity_type for d in active if d.id in set(leaks)})
+            # Types only, never values: the message is logged.
+            raise LeakError(f"{len(leaks)} original value(s) still present after anonymization ({', '.join(types)})")
         return AnonymizationResult(text=out, transformations=transformations,
                                    namespace=namespace if reversible else None, reversible=reversible, leaks=leaks)
 

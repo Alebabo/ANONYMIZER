@@ -249,3 +249,17 @@ def test_restore_reports_invented_placeholders(vault):
     res = restore("PERSON_001 und PERSON_042 trafen sich.", vault, "m")
     assert res.text == "Max Mustermann und PERSON_042 trafen sich."
     assert res.unresolved == ["PERSON_042"]
+
+
+def test_preview_survives_leak_check():
+    """Chat preview: a leak never ends in an error; the text is held and the leaked types are reported."""
+    from anonymizer.pipeline import Pipeline
+    text = "Herr Max Mustermann. MAX MUSTERMANN unterschrieb."
+    full = scan(text, "de")
+    first = full.model_copy(update={"detections": [d for d in full.detections if d.start < 20]})
+    pipe = Pipeline(anonymizer_config=AnonymizerConfig(sweep=False))
+    with pytest.raises(LeakError, match=r"\(person\)"):
+        pipe.protect_scan(text, first)
+    r = pipe.protect_scan(text, first, preview=True)
+    assert r.text is None and not r.allowed and r.leak_held
+    assert r.preview_text and r.preview_leaks == ["person"]

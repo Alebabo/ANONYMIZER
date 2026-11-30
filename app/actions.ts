@@ -202,13 +202,15 @@ export type ChatResult = {
   text: string | null; outcome: string; allowed: boolean; reasons: string[]; policy: string;
   /** Not allowed: what would be sent, with the gated terms redacted. Display only. */
   preview_text: string | null;
+  /** Entity types whose original value is still readable in preview_text (leak check). */
+  preview_leaks: string[];
   entities: Record<string, number>; trace_id: string | null;
   /** Where in the input something was found (offsets into the text the user typed). */
   detections: Detected[];
 } | { error: string };
 
 type ProtectBody = {
-  text: string | null; preview_text?: string | null; outcome: string; allowed: boolean; trace_id: string | null;
+  text: string | null; preview_text?: string | null; preview_leaks?: string[]; outcome: string; allowed: boolean; trace_id: string | null;
   decision: { policy: string; reasons: string[]; entities: { entity_type: string }[] };
   classification: { entities: { start: number; end: number; entity_type: string }[] };
 };
@@ -223,7 +225,7 @@ export async function protectText(text: string, policy: string): Promise<ChatRes
     });
     const entities: Record<string, number> = {};
     for (const e of r.decision.entities) entities[e.entity_type] = (entities[e.entity_type] ?? 0) + 1;
-    return { text: r.text, preview_text: r.preview_text ?? null, outcome: r.outcome, allowed: r.allowed, reasons: r.decision.reasons, policy: r.decision.policy,
+    return { text: r.text, preview_text: r.preview_text ?? null, preview_leaks: r.preview_leaks ?? [], outcome: r.outcome, allowed: r.allowed, reasons: r.decision.reasons, policy: r.decision.policy,
              entities, trace_id: r.trace_id,
              detections: r.classification.entities.map(e => ({ start: e.start, end: e.end, type: e.entity_type })) };
   } catch (e) {

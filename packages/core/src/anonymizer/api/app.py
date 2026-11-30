@@ -390,7 +390,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                 media_type="text/plain; charset=utf-8", headers=headers)
             return Response(text, media_type="text/plain; charset=utf-8", headers=headers)
         return ProtectResponse(outcome=result.decision.outcome, allowed=result.allowed, text=text,
-                               preview_text=result.preview_text, trace_id=trace_id,
+                               preview_text=result.preview_text, preview_leaks=result.preview_leaks, trace_id=trace_id,
                                risk=result.classification.risk, decision=result.decision,
                                classification=result.classification)
 

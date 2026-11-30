@@ -29,7 +29,12 @@ function Answer({ r, onCorrect }: { r?: ChatResult; onCorrect?: () => void }) {
     <div className="space-y-2">
       {r.text == null && (
         <div className="bg-light-red text-dark-red rounded-md px-3 py-2 text-sm">
-          Not sent ({r.outcome}){r.reasons.length ? `: ${reasons(r.reasons).join("; ")}` : ""}
+          {r.allowed || r.outcome === "allow"
+            ? "Not sent: leak check failed"
+            : `Not sent (${r.outcome})${r.reasons.length ? `: ${reasons(r.reasons).join("; ")}` : ""}`}
+          {r.preview_leaks.length > 0 && (
+            <span className="block text-xs">Still readable after anonymization: {r.preview_leaks.join(", ")}</span>
+          )}
           {r.preview_text != null && <span className="block text-xs opacity-80">Preview below: what would be sent with these terms redacted.</span>}
         </div>
       )}
