@@ -64,6 +64,8 @@ class ProtectRequest(TextRequest):
     tenant: str | None = None
     team: str | None = None
     dry_run: bool = False
+    preview: bool = Field(False, description="dashboard sessions only: if not allowed, return preview_text "
+                          "(gated entities redacted) for display; ignored for API keys")
     output: Literal["full", "text"] = Field(
         "full", description="full: JSON with decision and classification; text: only the anonymized text as text/plain")
 
@@ -72,6 +74,7 @@ class ProtectResponse(BaseModel):
     outcome: Outcome
     allowed: bool
     text: str | None
+    preview_text: str | None = None
     risk: RiskLevel
     decision: PolicyDecision
     classification: DocumentClassification

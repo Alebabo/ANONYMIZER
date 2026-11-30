@@ -90,6 +90,8 @@ curl -s localhost:8080/v1/protect -H "Authorization: Bearer $KEY" -H 'Content-Ty
 
 If the outcome is `review`, `local_only` or `block`, the response has `allowed: false` and `text: null`.
 
+Dashboard sessions only (the chat tab): with `"preview": true` a held text still comes back as `preview_text`, the anonymized text with the gated terms redacted, for display, not for sending. API keys and MCP never get it; `text` stays `null`.
+
 Only the anonymized text: add `"output": "text"`. The response is `text/plain` with the anonymized text (trace id in the `X-Trace-Id` header). If the policy does not allow the text, the status is `403` and the body names the outcome. Not combinable with `dry_run`.
 
 ```bash

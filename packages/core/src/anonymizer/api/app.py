@@ -374,7 +374,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                             vault=state.vault if req.namespace else None)
         t0 = time.perf_counter()
         result = pipeline.protect(req.text, req.destination, namespace=scoped(p, req.namespace),
-                                  language=req.language, dry_run=req.dry_run)
+                                  language=req.language, dry_run=req.dry_run,
+                                  preview=req.preview and p.kind == "session" and req.output == "full")
         trace_id = None
         if not req.dry_run:
             trace = state.traces.add(trace_from_protect("/v1/protect", result, round((time.perf_counter() - t0) * 1000, 1),
@@ -388,7 +389,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 return Response(f"not allowed by policy (outcome: {result.decision.outcome.value})", status_code=403,
                                 media_type="text/plain; charset=utf-8", headers=headers)
             return Response(text, media_type="text/plain; charset=utf-8", headers=headers)
-        return ProtectResponse(outcome=result.decision.outcome, allowed=result.allowed, text=text, trace_id=trace_id,
+        return ProtectResponse(outcome=result.decision.outcome, allowed=result.allowed, text=text,
+                               preview_text=result.preview_text, trace_id=trace_id,
                                risk=result.classification.risk, decision=result.decision,
                                classification=result.classification)
 

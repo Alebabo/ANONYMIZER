@@ -27,12 +27,14 @@ function Answer({ r, onCorrect }: { r?: ChatResult; onCorrect?: () => void }) {
   if ("error" in r) return <div className="bg-light-red text-dark-red rounded-md px-3 py-2 text-sm">{r.error}</div>;
   return (
     <div className="space-y-2">
-      {r.text != null ? (
-        <pre className="bg-card rounded-md border px-3 py-2 font-sans text-sm whitespace-pre-wrap break-words"><Highlighted text={r.text} /></pre>
-      ) : (
+      {r.text == null && (
         <div className="bg-light-red text-dark-red rounded-md px-3 py-2 text-sm">
           Not sent ({r.outcome}){r.reasons.length ? `: ${reasons(r.reasons).join("; ")}` : ""}
+          {r.preview_text != null && <span className="block text-xs opacity-80">Preview below: what would be sent with these terms redacted.</span>}
         </div>
+      )}
+      {(r.text ?? r.preview_text) != null && (
+        <pre className="bg-card rounded-md border px-3 py-2 font-sans text-sm whitespace-pre-wrap break-words"><Highlighted text={(r.text ?? r.preview_text)!} /></pre>
       )}
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <Chip>{r.outcome}</Chip>

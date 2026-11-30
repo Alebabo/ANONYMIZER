@@ -290,3 +290,15 @@ def test_cli_org_user_and_seed(env, monkeypatch, capsys):
     assert c.get("/v1/metrics", headers=h, params={"hours": 24 * 8}).json()["requests"] == 50
     assert ("demo_data", "seed") in [(e["resource_type"], e["action"])
                                      for e in c.get("/v1/audit-logs", headers=h).json()["data"]]
+
+
+def test_protect_preview_only_for_dashboard_sessions(client):
+    """Chat tab: a held text still shows what would be sent (gated terms redacted); API keys never get it."""
+    body = {"text": "Herr Max Mustermann leidet an einer Depression.", "preview": True}
+    s = client.post("/v1/protect", json=body, headers=login(client)).json()
+    assert not s["allowed"] and s["text"] is None and s["outcome"] == "local_only"
+    assert s["preview_text"] and "Mustermann" not in s["preview_text"] and "Depression" not in s["preview_text"]
+    k = client.post("/v1/protect", json=body, headers={"Authorization": f"Bearer {ADMIN_KEY}"}).json()
+    assert k["text"] is None and k["preview_text"] is None
+    dry = client.post("/v1/protect", json={**body, "dry_run": True}, headers=login(client)).json()
+    assert dry["text"] is None and dry["preview_text"] is None

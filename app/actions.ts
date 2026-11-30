@@ -200,13 +200,15 @@ export async function editPolicy(_: ActionState, form: FormData): Promise<Action
 export type Detected = { start: number; end: number; type: string };
 export type ChatResult = {
   text: string | null; outcome: string; allowed: boolean; reasons: string[]; policy: string;
+  /** Not allowed: what would be sent, with the gated terms redacted. Display only. */
+  preview_text: string | null;
   entities: Record<string, number>; trace_id: string | null;
   /** Where in the input something was found (offsets into the text the user typed). */
   detections: Detected[];
 } | { error: string };
 
 type ProtectBody = {
-  text: string | null; outcome: string; allowed: boolean; trace_id: string | null;
+  text: string | null; preview_text?: string | null; outcome: string; allowed: boolean; trace_id: string | null;
   decision: { policy: string; reasons: string[]; entities: { entity_type: string }[] };
   classification: { entities: { start: number; end: number; entity_type: string }[] };
 };
@@ -217,11 +219,11 @@ export async function protectText(text: string, policy: string): Promise<ChatRes
   if (!text.trim()) return { error: "Enter a text." };
   try {
     const r = await api<ProtectBody>("/v1/protect", {
-      method: "POST", body: JSON.stringify({ text, policy: policy || null, destination: "external" }),
+      method: "POST", body: JSON.stringify({ text, policy: policy || null, destination: "external", preview: true }),
     });
     const entities: Record<string, number> = {};
     for (const e of r.decision.entities) entities[e.entity_type] = (entities[e.entity_type] ?? 0) + 1;
-    return { text: r.text, outcome: r.outcome, allowed: r.allowed, reasons: r.decision.reasons, policy: r.decision.policy,
+    return { text: r.text, preview_text: r.preview_text ?? null, outcome: r.outcome, allowed: r.allowed, reasons: r.decision.reasons, policy: r.decision.policy,
              entities, trace_id: r.trace_id,
              detections: r.classification.entities.map(e => ({ start: e.start, end: e.end, type: e.entity_type })) };
   } catch (e) {
