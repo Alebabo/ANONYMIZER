@@ -112,3 +112,46 @@ def test_greeting_lg_is_no_court():
 def test_court_ag_after_procedure_word_is_no_company():
     assert _found("Mahnbescheid AG Coburg vom 3. Mai 2026", "organization") == []
     assert _found("Mahnbescheid AG Coburg vom 3. Mai 2026", "court") == ["AG Coburg"]
+
+
+def test_json_fields_by_key():
+    text = '{"firstName": "Lars", "lastName": "Meier", "notes": "kunde sehr nett", "street": "Am Hang 4", "city": "Kiel"}'
+    assert _found(text, "person") == ["Lars", "Meier"]
+    assert _found(text, "address") == ["Am Hang 4"] and _found(text, "location") == ["Kiel"]
+
+
+@pytest.mark.parametrize("text, values", [
+    ("das Nutzerkonto „tuning_vik94“ und tbrandner_81539", ["tuning_vik94", "tbrandner_81539"]),
+    ("@hoang.lan schick mir das, Mail an anna@example.org", ["hoang.lan"]),
+    ("https://www.linkedin.com/in/jakub-szczepanski-7a3b91/ und github.com/kuba-szcz",
+     ["https://www.linkedin.com/in/jakub-szczepanski-7a3b91/", "github.com/kuba-szcz"]),
+    ("first_name, user_id und Version v2_10", []),
+])
+def test_handles_and_profile_urls(text, values):
+    assert _found(text, "username") == values
+
+
+def test_same_person_one_ref():
+    from anonymizer.detect import Detector
+
+    text = ("Sehr geehrte Frau Julia Schneider, hier ist julia schneider. Der Zeuge Korbinian Wiesböck; K. Wiesböck. "
+            "Herr Ömer Yılmaz und Herr Yilmaz. Kevin Wagner schrieb. Danke Kevin.")
+    refs = {}
+    for d in Detector().scan(text).detections:  # with NER: lower-case and initial forms come from propagation
+        if d.entity_type == "person":
+            refs.setdefault(d.attributes["ref"], set()).add(d.text)
+    assert len(refs) == 4, refs
+
+
+@pytest.mark.parametrize("text, value", [
+    ("Schaden-Nr. KH-2026-0447812-03, weiter", "2026-0447812-03"),
+    ("BSNR 98-765432-1.", "98-765432-1"),
+    ("Tgb.-Nr. 2611-004471/26.", "2611-004471/26"),
+    ("Flurstück 403/17.", "403/17"),
+])
+def test_compound_identifier_whole(text, value):
+    assert _found(text, "number") == [value]
+
+
+def test_coordinates_are_a_location():
+    assert _found("Unfallort GPS 48.1702, 11.5861.", "location") == ["48.1702, 11.5861"]

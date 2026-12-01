@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from bisect import bisect_right
 from collections import defaultdict
 
@@ -286,30 +287,63 @@ def _squash(text: str) -> str:
     return " ".join(text.split())
 
 
+_FOLD = str.maketrans({"ı": "i", "ł": "l", "Ł": "l", "ø": "o", "Ø": "o", "đ": "d", "Đ": "d", "ß": "ss"})
+_NAME_TITLES = {"dr", "prof", "dipl", "med", "phil", "jur", "herr", "herrn", "frau", "hr", "fr"}
+
+
+def _fold(word: str) -> str:
+    """Case and accents do not make another name: "Yılmaz" = "yilmaz", "Müller" = "muller"."""
+    decomposed = unicodedata.normalize("NFKD", word.translate(_FOLD))
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch)).casefold()
+
+
+def _name_tokens(text: str) -> list[str]:
+    """Folded name words without titles and salutations ("Dr. med. Ömer Doğan" -> ["omer", "dogan"])."""
+    tokens = [_fold(t.strip(",;:")) for t in text.split()]
+    return [t for t in tokens if t and t.rstrip(".") not in _NAME_TITLES]
+
+
+def _is_initial(token: str) -> bool:
+    return len(token.rstrip(".")) == 1 and token.endswith(".")
+
+
 def assign_refs(detections: list[Detection]) -> list[Detection]:
     """Attach opaque, document-local reference ids (``person_1``) that group
     mentions of the same entity. Used for consistent pseudonymization. The
     ref is never derived from the raw value."""
     persons = [d for d in detections if d.entity_type == E.PERSON]
-    # "MAX MUSTERMANN" and "Max\nMustermann" are mentions of "Max Mustermann".
-    names = {_squash(d.text) for d in persons}
-    names |= {s for n in names if " " in n and (s := _surname(n)) is not None}
-    by_upper = {n.upper(): n for n in sorted(names) if n.upper() != n}
-
-    def spelled(det: Detection) -> str:
-        name = _squash(det.text)
-        return by_upper.get(name, name) if det.entity_type == E.PERSON else name
-
+    # "MAX MUSTERMANN", "Max\nMustermann", "max mustermann" and "Ömer Yılmaz"/"Yilmaz" are spelled alike.
+    full: set[str] = set()                                  # folded full names: first name(s) and surname
     by_surname: dict[str, set[str]] = defaultdict(set)
-    for name in {spelled(d) for d in persons}:
-        if " " in name and (s := _surname(name)) is not None:
-            by_surname[s].add(name)
+    by_first: dict[str, set[str]] = defaultdict(set)
+    for det in persons:
+        tokens = _name_tokens(det.text)
+        if len(tokens) > 1 and not _is_initial(tokens[0]) and len(tokens[-1]) >= 3:
+            name = " ".join(tokens)
+            full.add(name)
+            by_surname[tokens[-1]].add(name)
+            by_first[tokens[0]].add(name)
+
+    def person_key(det: Detection) -> str:
+        tokens = _name_tokens(det.text)
+        name = " ".join(tokens)
+        if name in full or not tokens:
+            return name
+        if len(tokens) == 1:
+            # A surname ("Herr Schneider") or a first name ("Kevin") that belongs to exactly one full name.
+            for index in (by_surname, by_first):
+                if len(owners := index.get(tokens[0], ())) == 1:
+                    return next(iter(owners))
+            return name
+        # Initials before the surname: "K. Wiesböck", "J. Hoffmann-Öztürk".
+        if all(_is_initial(t) for t in tokens[:-1]):
+            owners = {n for n in by_surname.get(tokens[-1], ()) if n[0] == tokens[0][0]}
+            if len(owners) == 1:
+                return next(iter(owners))
+        return name
 
     def canonical(det: Detection) -> str:
-        name = spelled(det)
-        if det.entity_type == E.PERSON and " " not in name and len(by_surname.get(name, ())) == 1:
-            return next(iter(by_surname[name]))
-        return name
+        return person_key(det) if det.entity_type == E.PERSON else _squash(det.text)
 
     counters: dict[str, int] = defaultdict(int)
     refs: dict[tuple[str, str], str] = {}

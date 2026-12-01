@@ -1,13 +1,13 @@
 {
   "gretel": {
     "docs": 453,
-    "seconds": 11.2,
-    "masked_recall": 0.83,
-    "sensitive_recall": 0.861,
-    "sensitive_found": 736,
+    "seconds": 11.4,
+    "masked_recall": 0.831,
+    "sensitive_recall": 0.862,
+    "sensitive_found": 737,
     "sensitive_total": 855,
     "skipped_docs": 71,
-    "masked_precision_lower_bound": 0.325,
+    "masked_precision_lower_bound": 0.328,
     "labels": {
       "name": {
         "total": 418,
@@ -21,8 +21,8 @@
       },
       "street_address": {
         "total": 206,
-        "masked": 0.782,
-        "typed": 0.733
+        "masked": 0.786,
+        "typed": 0.738
       },
       "date": {
         "total": 100,
@@ -32,7 +32,7 @@
       "phone_number": {
         "total": 39,
         "masked": 0.974,
-        "typed": 0.667
+        "typed": 0.641
       },
       "time": {
         "total": 32,
@@ -158,7 +158,7 @@
   },
   "syntriq": {
     "docs": 687,
-    "seconds": 32.7,
+    "seconds": 33.2,
     "masked_recall": 0.985,
     "sensitive_recall": 0.985,
     "sensitive_found": 7870,
@@ -265,7 +265,7 @@
   },
   "easyoctopus": {
     "docs": 176,
-    "seconds": 1.2,
+    "seconds": 1.1,
     "masked_recall": 0.98,
     "sensitive_recall": 0.978,
     "sensitive_found": 219,

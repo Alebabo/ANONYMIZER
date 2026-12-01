@@ -33,11 +33,11 @@ PHONE = RegexRecognizer(
         # Single digits only as a block of their own: +49 160 9 77 42 103
         Pattern(r"(?<![\w/.+])(?:\+49|0049)[ ]?(?:\(0\)[ ]?)?\(?\d{2,5}\)?(?:[ /-]?\d{2,}|[ ]\d){1,5}(?![\w/])", 0.8),
         # German national with separator after area code: 030 12345678, 0171/1234567
-        Pattern(r"(?<![\w/.,])0\d{2,5}(?:[ ]?/[ ]?|[ ]|-)\d{2,}(?:[ -]\d{2,})*(?![\w/.,]\d)", 0.7),
+        Pattern(r"(?<![\w/.,])(?<!\d-)0\d{2,5}(?:[ ]?/[ ]?|[ ]|-)\d{2,}(?:[ -]\d{2,})*(?![\w/.,]\d)", 0.7),
         # Slash or dash after the area code, then short blocks: 089 – 6 90 12 34, 0911 / 7 89 01 23, 0171 – 4482910
-        Pattern(r"(?<![\w/.,])0\d{2,5}[ ]?[-–—/][ ]?\d{1,8}(?:[ ]\d{1,4}){0,5}(?![\w/.,]\d)", 0.7),
+        Pattern(r"(?<![\w/.,])(?<!\d-)0\d{2,5}[ ]?[-–—/][ ]?\d{1,8}(?:[ ]\d{1,4}){0,5}(?![\w/.,]\d)", 0.7),
         # Dots between the blocks: 0911.23456.399
-        Pattern(r"(?<![\w/.,])0\d{2,5}\.\d{3,8}(?:\.\d{1,5})?(?![\w/.,]\d)", 0.6),
+        Pattern(r"(?<![\w/.,])(?<!\d-)0\d{2,5}\.\d{3,8}(?:\.\d{1,5})?(?![\w/.,]\d)", 0.6),
         # Area code in brackets, also in pairs of digits: (030) 1234567, (0 92 74) 88-41 07, (09 11) 2 34 56-0
         Pattern(r"(?<![\w(])\(0\d{2,5}\)[ ]?\d{2,}(?:[ /-]\d{2,})*(?![\w/])", 0.75),
         Pattern(r"(?<![\w(])\(0\d?(?:[ ]\d{1,3}){1,3}\)[ ]?\d{1,4}(?:[ -]\d{1,4}){0,5}(?![\w/])", 0.7),
@@ -953,6 +953,56 @@ class TableNameRecognizer:
 
 TABLE_NAMES = TableNameRecognizer()
 
+
+class JsonFieldRecognizer:
+    """Values of JSON and key-value fields whose key says what they are: {"firstName": "Lars"}, "street": "Am Hang 4",
+    "city": "Kiel". The key decides, so a free-text field next to it ("notes": "kunde sehr nett") changes nothing."""
+
+    name = "json_field"
+    languages: frozenset[str] = frozenset()
+    _field = re.compile(r'"(?P<k>[A-Za-z_][\w-]{0,40})"\s*:\s*"(?P<v>[^"\\\n]{1,80})"')
+    _keys = {
+        E.PERSON: {"firstname", "lastname", "fullname", "name", "vorname", "nachname", "familienname", "givenname",
+                   "surname", "familyname", "customername", "contactname", "displayname", "kundenname", "kunde",
+                   "ansprechpartner", "author", "owner", "inhaber", "patient", "patientname", "middlename"},
+        E.ADDRESS: {"street", "strasse", "straße", "address", "adresse", "addressline", "addressline1", "addressline2",
+                    "streetaddress", "anschrift", "wohnanschrift"},
+        E.LOCATION: {"city", "ort", "stadt", "town", "wohnort", "geburtsort", "placeofbirth"},
+        "username": {"username", "login", "loginname", "benutzername", "nutzername", "user", "handle", "nickname"},
+    }
+    _name_value = re.compile(r"[^\W\d_][^\W\d_'’.-]*(?:[ '’.-]+[^\W\d_][^\W\d_'’-]*){0,3}\.?")
+
+    def analyze(self, text: str, language: str) -> Iterable[Detection]:
+        for m in self._field.finditer(text):
+            key = re.sub(r"[_-]", "", m.group("k")).casefold()
+            kind = next((k for k, keys in self._keys.items() if key in keys), None)
+            value = m.group("v").strip()
+            if kind is None or not value or (kind in (E.PERSON, E.LOCATION) and not self._name_value.fullmatch(value)):
+                continue
+            start = m.start("v") + m.group("v").index(value)
+            yield make_detection(kind, DEFAULT_CATEGORIES.get(kind, Category.PERSONAL_DATA), start, start + len(value), value, 0.8, self.name)
+
+
+JSON_FIELDS = JsonFieldRecognizer()
+
+# Handles without a label: "@hoang.lan", "@jonas_wbr_" (not inside an e-mail address), "tuning_vik94",
+# "tbrandner_81539" (lower case, one underscore, at least two digits; "Shipment_123456" is an identifier).
+HANDLE = RegexRecognizer(
+    "username_handle", "username",
+    [Pattern(r"(?<![\w.@/+-])@(?P<v>[A-Za-z][\w.-]{1,30}[\w])(?![\w@-]|\.[A-Za-z]{2,})", 0.75, group="v"),
+     Pattern(r"(?<![\w@./-])(?P<v>[a-z][a-z0-9]{2,}_[a-z]*\d{2,}[a-z]?)(?![\w@-])", 0.7, group="v")],
+    checksum=False,
+)
+
+# Profile pages name the person in the path: linkedin.com/in/jakub-szczepanski-7a3b91, github.com/kuba-szcz.
+PROFILE_URL = RegexRecognizer(
+    "profile_url", "username",
+    [Pattern(r"(?<![\w-])(?:https?://)?(?:www\.|[a-z]{2}\.)?(?:linkedin\.com/in|xing\.com/profile|github\.com|"
+             r"gitlab\.com|instagram\.com|facebook\.com|tiktok\.com|twitter\.com|x\.com|threads\.net|youtube\.com)"
+             r"/@?[\w.%~-]+/?", 0.85)],
+    checksum=False,
+)
+
 # Chat transcripts: "[15:48] sylvie: das sepa-mandat ...". The speaker is a name, often lowercase.
 CHAT_SPEAKER = RegexRecognizer(
     "chat_speaker", E.PERSON,
@@ -1014,11 +1064,34 @@ class NumberRecognizer:
     _date = re.compile(r"\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2}")
     _grouped = re.compile(r"(?<![\w.,/-])(?:[A-Z]{1,3}[ /])?\d{2,4}(?:[ ./-]\d{1,4}){2,5}(?![\w]|[.,]\d)")
 
+    # The digit parts of a compound identifier around the number: "98-765432-1", "UR-Nr. 1834/2026"; a letter prefix
+    # stays readable ("K-NUMBER_001", "KH-NUMBER_002").
+    _left = re.compile(r"(?:[A-Za-z]*\d[A-Za-z0-9]*[-/])+$")
+    _right = re.compile(r"(?:[-/][A-Za-z]*\d[A-Za-z0-9]*)+")
+    # Land register parcels and sheets have short numbers: "Flurstück 403/17", "Blatt 11872".
+    _parcel = re.compile(r"(?<![\w-])(?:Flurstücke?s?|Flst\.|Flur|Blatt|Grundbuchblatt)(?:-?Nr\.?)?\s(?P<v>\d{1,6}(?:/\d{1,4})?)(?![\w/])")
+    # Coordinates: "GPS 48.1702, 11.5861"
+    _coords = re.compile(r"(?<![\w.])-?\d{1,3}\.\d{3,8}°?\s?[NS]?,\s?-?\d{1,3}\.\d{3,8}°?\s?[EOW]?(?![\w]|\.\d)")
+
     def analyze(self, text: str, language: str) -> Iterable[Detection]:
         for m in self._candidate.finditer(text):
             if self._year.fullmatch(m.group(0)):
                 continue
-            yield make_detection("number", Category.PERSONAL_DATA, m.start(), m.end(), m.group(0), 0.6, self.name)
+            start, end = m.span()
+            left = self._left.search(text[max(0, start - 30):start])
+            right = self._right.match(text, end)
+            if left and not text[start - len(left.group(0)) - 1:start - len(left.group(0))].isalnum():
+                start -= len(left.group(0))
+            if right:
+                end = right.end()
+            value = text[start:end]
+            if self._date.fullmatch(value):
+                start, end, value = m.start(), m.end(), m.group(0)
+            yield make_detection("number", Category.PERSONAL_DATA, start, end, value, 0.6, self.name)
+        for m in self._parcel.finditer(text):
+            yield make_detection("number", Category.PERSONAL_DATA, m.start("v"), m.end("v"), m.group("v"), 0.7, self.name)
+        for m in self._coords.finditer(text):
+            yield make_detection(E.LOCATION, Category.PERSONAL_DATA, m.start(), m.end(), m.group(0), 0.75, self.name)
         for m in self._mixed.finditer(text):
             if not m.group(0).isdigit() and not self._unit.fullmatch(m.group(0)):
                 yield make_detection("number", Category.PERSONAL_DATA, m.start(), m.end(), m.group(0), 0.55, self.name)
@@ -1035,7 +1108,7 @@ def builtin_recognizers() -> list:
         EMAIL, PHONE, IBAN, BIC, CREDIT_CARD, MONEY, TAX_ID, TAX_NUMBER, VAT_ID, SOCIAL_SECURITY, US_SSN,
         ADDRESS, DATE, CASE_NUMBER, LEGAL_CITATION, COURT, HEALTH, BIOMETRIC, *SPECIAL, CRIMINAL_RECORD,
         PRIVILEGE, BUSINESS_SECRET, ORGANIZATION, ORGANIZATION_HYPHEN, FIRM_CUE, PERSON, SELF_INTRO, *LABELLED_IDS,
-        LICENSE_PLATE, PERSON_FIELD, SIGNATURE, TABLE_NAMES, CHAT_SPEAKER, ADDRESS_FIELD, FOREIGN_ADDRESS, IP_ADDRESS,
+        LICENSE_PLATE, PERSON_FIELD, SIGNATURE, TABLE_NAMES, JSON_FIELDS, HANDLE, PROFILE_URL, CHAT_SPEAKER, ADDRESS_FIELD, FOREIGN_ADDRESS, IP_ADDRESS,
         NUMBER,
     ]
 
