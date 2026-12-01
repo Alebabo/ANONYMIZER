@@ -30,8 +30,9 @@ def _mask_money(value: str, char: str) -> str:
     m = None
     for m in _MONEY_NUMBER.finditer(value):
         pass
-    if m is None:
-        return value
+    if m is None:  # in words: "dreitausend Euro" -> "*** Euro"
+        words = re.match(r"(?P<n>.*?)(?P<c>\s?(?:Euro|EUR|€|Dollar|Franken))$", value)
+        return f"{char * 3}{words.group('c')}" if words else char * 3
     return f"{value[:m.start()]}{char * 3}{value[m.end():]}"
 
 

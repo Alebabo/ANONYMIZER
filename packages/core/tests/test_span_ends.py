@@ -155,3 +155,28 @@ def test_compound_identifier_whole(text, value):
 
 def test_coordinates_are_a_location():
     assert _found("Unfallort GPS 48.1702, 11.5861.", "location") == ["48.1702, 11.5861"]
+
+
+@pytest.mark.parametrize("text, kind, values", [
+    ("Der Wagen M-AB 1234 fuhr weiter, Gegner B-XY 12E.", "license_plate", ["M-AB 1234", "B-XY 12E"]),
+    ("Jana Kowalczyk, geb. Pflügl, geb. am 17.06.1994", "person", ["Pflügl"]),
+    ("ca. 685.000 EUR (sechshundertfünfundachtzigtausend Euro), Ein Euro ist ein Euro.", "money",
+     ["685.000 EUR", "sechshundertfünfundachtzigtausend Euro"]),
+    ("Karte ablauf 09/28 cvc 123.", "card_details", ["09/28", "123"]),
+    ("Passwort lautet: Xk9#mP2q. Kennwort FritzBox!7590. Passwort vergessen?", "password", ["Xk9#mP2q", "FritzBox!7590"]),
+    ("ich wohne hauptstrasse 12 80331 münchen.", "address", ["hauptstrasse 12 80331 münchen"]),
+    ("Server 2001:db8:85a3::8a2e:370:7334 um 10:10 Uhr", "ip_address", ["2001:db8:85a3::8a2e:370:7334"]),
+])
+def test_round3_values(text, kind, values):
+    assert _found(text, kind) == values
+
+
+def test_civil_judgment_is_no_criminal_record():
+    assert _found("Die Beklagten werden verurteilt, die Wohnung zu räumen.", "criminal_record") == []
+    assert _found("Er wird zu einer Freiheitsstrafe von 2 Jahren verurteilt.", "criminal_record") == ["verurteilt"]
+
+
+def test_amount_in_words_is_masked():
+    from anonymizer.anonymize.transforms import mask
+
+    assert mask("dreitausend Euro", "money") == "*** Euro"

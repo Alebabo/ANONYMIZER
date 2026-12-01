@@ -2,7 +2,7 @@
   "split": "test",
   "docs": 1113,
   "ner": true,
-  "seconds": 26.9,
+  "seconds": 29.0,
   "entities_partial": {
     "micro": {
       "tp": 629,

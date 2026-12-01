@@ -1,13 +1,13 @@
 {
   "gretel": {
     "docs": 453,
-    "seconds": 11.4,
-    "masked_recall": 0.831,
-    "sensitive_recall": 0.862,
-    "sensitive_found": 737,
+    "seconds": 14.0,
+    "masked_recall": 0.834,
+    "sensitive_recall": 0.867,
+    "sensitive_found": 741,
     "sensitive_total": 855,
     "skipped_docs": 71,
-    "masked_precision_lower_bound": 0.328,
+    "masked_precision_lower_bound": 0.326,
     "labels": {
       "name": {
         "total": 418,
@@ -141,12 +141,12 @@
       },
       "password": {
         "total": 4,
-        "masked": 0.0,
+        "masked": 0.75,
         "typed": null
       },
       "credit_card_security_code": {
         "total": 2,
-        "masked": 0.0,
+        "masked": 0.5,
         "typed": null
       },
       "date_time": {
@@ -158,10 +158,10 @@
   },
   "syntriq": {
     "docs": 687,
-    "seconds": 33.2,
-    "masked_recall": 0.985,
+    "seconds": 38.7,
+    "masked_recall": 0.986,
     "sensitive_recall": 0.985,
-    "sensitive_found": 7870,
+    "sensitive_found": 7875,
     "sensitive_total": 7991,
     "skipped_docs": 1,
     "masked_precision_lower_bound": 0.536,
@@ -169,7 +169,7 @@
       "PERSON": {
         "total": 2955,
         "masked": 0.976,
-        "typed": 0.972
+        "typed": 0.973
       },
       "ADDRESS": {
         "total": 1062,
@@ -223,7 +223,7 @@
       },
       "DE_KFZ": {
         "total": 97,
-        "masked": 0.897,
+        "masked": 0.938,
         "typed": null
       },
       "DE_HEALTH_INSURANCE": {

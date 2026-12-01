@@ -431,9 +431,17 @@ CRIMINAL_RECORD = RegexRecognizer(
     "criminal_record", E.CRIMINAL_RECORD,
     [Pattern(lexicon([
         r"vorbestraft", r"Vorstrafen?", r"Bundeszentralregister", r"Führungszeugnis", r"Strafregister",
-        r"verurteilt", r"Verurteilung(?:en)?", r"Haftstrafe", r"Bewährungsstrafe",
+        r"Haftstrafe", r"Bewährungsstrafe",
         r"criminal record", r"prior conviction\w*", r"convicted", r"previous convictions?",
-    ]), 0.8, flags=I)],
+    ]), 0.8, flags=I),
+     # "verurteilt" only with a penalty in the same sentence: civil judgments "verurteilen" to pay or to vacate
+     # ("Die Beklagten werden verurteilt, die Wohnung zu räumen").
+     Pattern(r"(?i:(?:freiheitsstrafe|geldstrafe|jugendstrafe|tagessätze|haft|bewährung|wegen\s(?:des\s)?(?:\w+\s)?"
+             r"(?:betrug|diebstahl|körperverletzung|totschlag|mord|raub|untreue|unterschlagung|fahrens|vergewaltigung|"
+             r"erpressung|nötigung|urkundenfälschung|hehlerei|steuerhinterziehung))\w*[^.\n]{0,120}?"
+             r"(?P<v>verurteilt|Verurteilung(?:en)?))", 0.8, flags=I, group="v"),
+     Pattern(r"(?i:(?:verurteilt|Verurteilung(?:en)?)(?=[^.\n]{0,80}(?:freiheitsstrafe|geldstrafe|jugendstrafe|"
+             r"tagessätze|haft\b|bewährung)))", 0.8, flags=I)],
 )
 
 PRIVILEGE = RegexRecognizer(
@@ -864,7 +872,56 @@ LABELLED_IDS = [
 # to product codes.
 LICENSE_PLATE = RegexRecognizer(
     "license_plate", "license_plate",
-    [Pattern(r"(?<![\w-])[A-ZÄÖÜ]{1,3}-[A-Z]{1,2}-\d{1,4}[EH]?(?![\w-])", 0.7)],
+    # "M-AB-1234" and, as written on the plate, "M-AB 1234", "B-XY 12E"
+    # Not a journal citation ("NJW-RR 2009, 462", "WDS-VR 9.17").
+    [Pattern(r"(?<![\w-])[A-ZÄÖÜ]{1,3}-[A-Z]{1,2}[- ]\d{1,4}[EH]?(?![\w-]|[.,]\s?\d)", 0.7)],
+    checksum=False,
+)
+
+# Birth names: "Jana Kowalczyk, geb. Pflügl", "geborene Haddad" ("geb. am 17.06.1994" is a date of birth).
+BIRTH_NAME = RegexRecognizer(
+    "birth_name", E.PERSON,
+    # "geborene" only after a comma: "die 1964 geborene Klägerin" is an adjective.
+    [Pattern(rf"(?:(?<![\w-])geb\.|(?<=, )(?:geborene[r]?|née))\s(?!am\b|in\b)(?P<v>{_NAME})(?![\w-])", 0.8, group="v")],
+    validator=lambda x: x not in NAME_STOPWORDS,
+    checksum=False,
+)
+
+# Amounts in words next to the figure: "(sechshundertfünfundachtzigtausend Euro)", "dreitausend Euro".
+_NUMBER_WORD = (r"(?:ein|eine|zwei|drei|vier|fünf|sechs|sech|sieben|sieb|acht|neun|zehn|elf|zwölf|zwanzig|dreißig|"
+                r"zig|ßig|hundert|tausend|und|millionen|million|milliarden|milliarde)")
+MONEY_WORDS = RegexRecognizer(
+    "money_words", E.MONEY,
+    [Pattern(rf"(?<![\w-])(?i:{_NUMBER_WORD}{{2,}}(?:[ ]{_NUMBER_WORD}{{1,}}){{0,3}})[ ](?:Euro|EUR|€|Dollar|Franken)\b",
+             0.8)],
+    checksum=False,
+)
+
+# Card verification code and expiry next to a card number: "ablauf 09/28 cvc 123".
+CARD_DETAILS = RegexRecognizer(
+    "card_details", "card_details",
+    [Pattern(r"(?i:\b(?:cvc|cvv2?|cvn|kartenprüfnummer|prüfziffer|sicherheitscode))\s?:?\s?(?P<v>\d{3,4})(?!\d)", 0.85,
+             group="v"),
+     Pattern(r"(?i:\b(?:ablauf(?:datum)?|gültig bis|exp(?:iry|\.)?|valid (?:thru|until)|läuft ab))\s?:?\s?"
+             r"(?P<v>(?:0[1-9]|1[0-2])\s?/\s?(?:\d{2}|20\d{2}))(?![\d/])", 0.8, group="v")],
+    checksum=False,
+)
+
+# Passwords after a label, also without digits: "Ihr neues Passwort lautet: Xk9#mP2q", "Kennwort FritzBox!7590".
+PASSWORD = RegexRecognizer(
+    "password_label", "password",
+    [Pattern(r"(?i:\b(?:passwort|kennwort|password|passwd|pw|zugangscode|wlan-schlüssel|wlan-key))(?:\s(?:lautet|ist|war|"
+             r"is))?\s?[:=]?\s?[\"'„‚‘“]?(?!(?:ist|lautet|war|vergessen|zurücksetzen|ändern|geändert|falsch|neu|nicht)\b)"
+             r"(?P<v>[^\s\"'“”‚‘]{4,40}?)[\"'“”‚‘.,;!?]*(?=\s|$)", 0.85, group="v")],
+    validator=lambda x: any(not ch.isalpha() for ch in x) or not x.islower(),
+    checksum=False,
+)
+
+# Lower-case addresses in chats: "hauptstrasse 12 80331 münchen", "gartenweg 3, 12345 musterstadt".
+LOWER_ADDRESS = RegexRecognizer(
+    "address_lower", E.ADDRESS,
+    [Pattern(r"(?<![\w-])[a-zäöüß][a-zäöüß-]*(?:straße|strasse|str\.|weg|gasse|platz|allee|ring|damm|ufer|steig|chaussee)"
+             r"[ ]\d{1,4}[ ]?[a-z]?,?[ ]\d{5}[ ][a-zäöüß][a-zäöüß-]+(?![\w])", 0.75)],
     checksum=False,
 )
 
@@ -1042,6 +1099,9 @@ IP_ADDRESS = RegexRecognizer(
     [
         Pattern(r"(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\w.]\d|\.\d)", 0.8),
         Pattern(r"(?<![\w:])(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}(?![\w:])", 0.85),
+        # Shortened IPv6: "2001:db8:85a3::8a2e:370:7334", "fe80::1"
+        Pattern(r"(?<![\w:])(?=[0-9a-fA-F:]*[a-fA-F])(?:[0-9a-fA-F]{1,4}:){1,6}:(?:[0-9a-fA-F]{1,4}:){0,5}[0-9a-fA-F]{1,4}(?![\w:])",
+                0.8),
     ],
     checksum=False,
 )
@@ -1070,8 +1130,9 @@ class NumberRecognizer:
     _right = re.compile(r"(?:[-/][A-Za-z]*\d[A-Za-z0-9]*)+")
     # Land register parcels and sheets have short numbers: "Flurstück 403/17", "Blatt 11872".
     _parcel = re.compile(r"(?<![\w-])(?:Flurstücke?s?|Flst\.|Flur|Blatt|Grundbuchblatt)(?:-?Nr\.?)?\s(?P<v>\d{1,6}(?:/\d{1,4})?)(?![\w/])")
-    # Coordinates: "GPS 48.1702, 11.5861"
-    _coords = re.compile(r"(?<![\w.])-?\d{1,3}\.\d{3,8}°?\s?[NS]?,\s?-?\d{1,3}\.\d{3,8}°?\s?[EOW]?(?![\w]|\.\d)")
+    # Coordinates after a label: "GPS 48.1702, 11.5861" (without one, "0.8723, 0.9012" are exchange rates).
+    _coords = re.compile(r"(?i:gps|koordinaten|standort|position|lat(?:itude)?|coordinates?|geo)\W{1,4}"
+                         r"(?P<v>-?\d{1,3}\.\d{3,8}°?\s?[NS]?,\s?-?\d{1,3}\.\d{3,8}°?\s?[EOW]?)(?![\w]|\.\d)")
 
     def analyze(self, text: str, language: str) -> Iterable[Detection]:
         for m in self._candidate.finditer(text):
@@ -1091,7 +1152,7 @@ class NumberRecognizer:
         for m in self._parcel.finditer(text):
             yield make_detection("number", Category.PERSONAL_DATA, m.start("v"), m.end("v"), m.group("v"), 0.7, self.name)
         for m in self._coords.finditer(text):
-            yield make_detection(E.LOCATION, Category.PERSONAL_DATA, m.start(), m.end(), m.group(0), 0.75, self.name)
+            yield make_detection(E.LOCATION, Category.PERSONAL_DATA, m.start("v"), m.end("v"), m.group("v"), 0.75, self.name)
         for m in self._mixed.finditer(text):
             if not m.group(0).isdigit() and not self._unit.fullmatch(m.group(0)):
                 yield make_detection("number", Category.PERSONAL_DATA, m.start(), m.end(), m.group(0), 0.55, self.name)
@@ -1108,7 +1169,8 @@ def builtin_recognizers() -> list:
         EMAIL, PHONE, IBAN, BIC, CREDIT_CARD, MONEY, TAX_ID, TAX_NUMBER, VAT_ID, SOCIAL_SECURITY, US_SSN,
         ADDRESS, DATE, CASE_NUMBER, LEGAL_CITATION, COURT, HEALTH, BIOMETRIC, *SPECIAL, CRIMINAL_RECORD,
         PRIVILEGE, BUSINESS_SECRET, ORGANIZATION, ORGANIZATION_HYPHEN, FIRM_CUE, PERSON, SELF_INTRO, *LABELLED_IDS,
-        LICENSE_PLATE, PERSON_FIELD, SIGNATURE, TABLE_NAMES, JSON_FIELDS, HANDLE, PROFILE_URL, CHAT_SPEAKER, ADDRESS_FIELD, FOREIGN_ADDRESS, IP_ADDRESS,
+        LICENSE_PLATE, PERSON_FIELD, SIGNATURE, TABLE_NAMES, JSON_FIELDS, HANDLE, PROFILE_URL, BIRTH_NAME, MONEY_WORDS, CARD_DETAILS, PASSWORD,
+        LOWER_ADDRESS, CHAT_SPEAKER, ADDRESS_FIELD, FOREIGN_ADDRESS, IP_ADDRESS,
         NUMBER,
     ]
 
