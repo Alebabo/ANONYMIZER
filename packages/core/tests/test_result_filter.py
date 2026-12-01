@@ -90,9 +90,9 @@ def test_dates_amounts_and_numbers_in_widget_json(pipeline):
     inner = json.loads(row["Nachricht"])
     assert inner["timestamp"].startswith("DATE_") and "23:23" not in row["Nachricht"]   # whole timestamp
     assert row["Zeitpunkt"].startswith("DATE_") and "00:09" not in row["Zeitpunkt"]
-    assert "***56 €" in inner["data"]["text"] and "1.234" not in inner["data"]["text"]  # amount masked
+    assert "*** €" in inner["data"]["text"] and "1.234" not in inner["data"]["text"]  # amount masked
     assert "NUMBER_" in inner["data"]["text"] and "88123456" not in inner["data"]["text"]
-    assert row["tx"]["amount"] == "***50"
+    assert row["tx"]["amount"] == "***"
     assert row["tx"]["transactionId"].startswith("NUMBER_") and row["tx"]["logicalId"] != 5033872
     assert inner["type"] == "ANSWER_TEXT"
 

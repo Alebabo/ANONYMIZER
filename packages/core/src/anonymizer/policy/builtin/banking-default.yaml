@@ -28,7 +28,7 @@ rules:
     entity: [date, date_of_birth]
     action: pseudonymize
 
-  # Amounts: currency and the last two digits stay readable (1.234,56 € -> ***56 €).
+  # Amounts: the currency stays readable, no digit of the amount (1.234,56 € -> *** €).
   - id: amounts
     entity: money
     action: mask

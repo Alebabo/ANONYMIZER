@@ -143,6 +143,7 @@ class Detector:
             except NERUnavailable as exc:
                 warnings.append(f"GLiNER disabled: {exc}")
 
+        candidates = [cut for det in candidates if (cut := split_at_breaks(text, det)) is not None]
         accepted, _ = resolve_overlaps(candidates)
         candidates.extend(propagate_mentions(text, accepted))
         accepted, suppressed = resolve_overlaps(candidates)
@@ -172,6 +173,29 @@ class Detector:
 
 
 # ----------------------------------------------------------------------
+# A name never runs across a table cell ("Apotheke am Harras\tRezept") and, from statistical NER, not across a
+# line ("Sabine Wolf-Kaya\nGesendet:", "Dr. Vogt\nRichterin"). Addresses may run across lines and are left alone.
+_NAME_TYPES = {E.PERSON, E.ORGANIZATION, E.LOCATION}
+_CELL_BREAK = re.compile(r"[^\S\n]*\t\s*")
+_LINE_BREAK = re.compile(r"\s*[\t\n]\s*")
+
+
+def split_at_breaks(text: str, det: Detection) -> Detection | None:
+    """The first part of a name span that crosses a tab (from NER also a line break); None if nothing is left."""
+    if det.entity_type not in _NAME_TYPES:
+        return det
+    statistical = det.recognizer in STATISTICAL_RECOGNIZERS
+    value = text[det.start:det.end]
+    if "\t" not in value and not (statistical and "\n" in value):
+        return det
+    first = (_LINE_BREAK if statistical else _CELL_BREAK).split(value.strip(), 1)[0]
+    if len(first) < 2:
+        return None
+    start = det.start + value.index(first)
+    return make_detection(det.entity_type, det.category, start, start + len(first), first, det.confidence,
+                          det.recognizer, det.validated, det.attributes)
+
+
 def _rank(det: Detection) -> tuple:
     rank = SPECIFICITY.get(det.entity_type, CUSTOM_RANK if det.recognizer.startswith("custom:") else 0)
     # Deterministic rules beat statistical NER on any overlap.

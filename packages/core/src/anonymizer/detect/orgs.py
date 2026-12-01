@@ -60,7 +60,7 @@ def known_orgs(text: str) -> list[tuple[int, int]]:
 # One to four capitalised words before a legal form: "ACME Software GmbH", "H&A Schneider Immobilien GbR".
 _LEGAL_FORM = (r"GmbH\s*&\s*Co\.\s*KG|gGmbH|GmbH|KGaA|AG|KG|GbR|OHG|PartG(?:\s*mbB)?|UG(?:\s*\(haftungsbeschränkt\))?"
                r"|eG|e\.\s?K\.|e\.\s?V\.|SE|Inc\.|Ltd\.?|LLC")
-_LEGAL = re.compile(rf"(?<![\w&.-])((?:[A-ZÄÖÜ0-9][\w&.'+-]*[ \t]+){{1,4}}(?:{_LEGAL_FORM}))(?![\w])")
+_LEGAL = re.compile(rf"(?<![\w&.-])((?:[A-ZÄÖÜ0-9][\w&.'+-]*[ ]+){{1,4}}(?:{_LEGAL_FORM}))(?![\w])")
 
 
 def legal_entities(text: str, stopwords: set[str]) -> list[tuple[int, int]]:
@@ -78,10 +78,10 @@ def legal_entities(text: str, stopwords: set[str]) -> list[tuple[int, int]]:
 
 
 _TITLES = {"Dr", "Prof", "Dipl", "Herr", "Herrn", "Frau"}
-_TAIL_WORD = re.compile(r"[ \t]+([A-ZÄÖÜ][\w&'-]*|&|da|di|del|la|il|zum|zur|am|im)(?![\w])")
+_TAIL_WORD = re.compile(r"[ ]+([A-ZÄÖÜ][\w&'-]*|&|da|di|del|la|il|zum|zur|am|im)(?![\w])")
 # A town adjective before an institution: "Würzburger Versicherungen", "Hamburger Sparkasse", "Kieler Nachrichten".
 _TOWN_INSTITUTION = re.compile(
-    r"(?<![\w-])[A-ZÄÖÜ][a-zäöüß]+er[ \t]+(?:Versicherung(?:en)?|Sparkasse|Volksbank|Bank|Stadtwerke|Verkehrsbetriebe"
+    r"(?<![\w-])[A-ZÄÖÜ][a-zäöüß]+er[ ]+(?:Versicherung(?:en)?|Sparkasse|Volksbank|Bank|Stadtwerke|Verkehrsbetriebe"
     r"|Zeitung|Nachrichten|Rundschau|Anzeiger|Allgemeine|Wohnungsbaugesellschaft|Tafel|Bäder)(?![\w-])")
 
 

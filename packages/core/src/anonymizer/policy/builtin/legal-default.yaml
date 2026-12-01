@@ -34,7 +34,7 @@ rules:
     action: allow
 
   # Dates (also a date of birth) become placeholders (DATE_001); the same date keeps the same placeholder, so
-  # deadlines stay comparable. Amounts keep currency and last two digits (1.234,56 € -> ***56 €).
+  # deadlines stay comparable. Amounts keep only the currency (1.234,56 € -> *** €).
   - id: dates
     entity: [date, date_of_birth]
     action: pseudonymize

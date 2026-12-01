@@ -29,9 +29,12 @@ PHONE = RegexRecognizer(
     "phone", E.PHONE,
     [
         # German international: +49 30 1234567, 0049 (0)171 123 4567
-        Pattern(r"(?<![\w/.+])(?:\+49|0049)\s?(?:\(0\)\s?)?\(?\d{2,5}\)?(?:[\s/-]?\d{2,}){1,4}(?![\w/])", 0.8),
+        # Single digits only as a block of their own: +49 160 9 77 42 103
+        Pattern(r"(?<![\w/.+])(?:\+49|0049)\s?(?:\(0\)\s?)?\(?\d{2,5}\)?(?:[\s/-]?\d{2,}|[ ]\d){1,5}(?![\w/])", 0.8),
         # German national with separator after area code: 030 12345678, 0171/1234567
         Pattern(r"(?<![\w/.,])0\d{2,5}(?:\s?/\s?|\s|-)\d{2,}(?:[\s-]\d{2,})*(?![\w/.,]\d)", 0.7),
+        # Dash after the area code and short blocks: 089 – 6 90 12 34, 0176 – 55 1 23 98 7
+        Pattern(r"(?<![\w/.,])0\d{2,5}[ ]?[-–—][ ]?\d{1,4}(?:[ ]\d{1,4}){1,5}(?![\w/.,]\d)", 0.7),
         # Area code in brackets: (030) 1234567, (0157) 86376363
         Pattern(r"(?<![\w(])\(0\d{2,5}\)\s?\d{2,}(?:[\s/-]\d{2,})*(?![\w/])", 0.75),
         # Other international numbers
@@ -105,7 +108,8 @@ BIC = RegexRecognizer(
 
 CREDIT_CARD = RegexRecognizer(
     "credit_card", E.CREDIT_CARD,
-    [Pattern(r"(?<![\d-])(?:\d[ -]?){12,18}\d(?![\d-])", 0.9)],
+    # Not the digits of a phone number after "+" ("+49 160 9 77 42 103" passes the Luhn check).
+    [Pattern(r"(?<![\d+-])(?:\d[ -]?){12,18}\d(?![\d-])", 0.9)],
     validator=v.luhn_is_valid,
     context_words=[r"kreditkarte", r"karte", r"credit card", r"card", r"visa", r"mastercard", r"amex"],
 )
@@ -542,20 +546,22 @@ ORGANIZATION = RegexRecognizer(
     "organization_legal_form", E.ORGANIZATION,
     # Token-start lookbehind instead of \b keeps the scan linear on long
     # unbroken runs such as "1.000.000..." (see test_scan_scales_linearly).
-    [Pattern(rf"(?<![\w&.'-])(?:{_ORG_TOKEN}\s){{1,4}}(?:{_LEGAL_FORMS})(?![\w])", 0.85)],
+    # Words separated by spaces only: a tab or line break ends the name (table cells, "Betrag\n01.10.\tBMW AG").
+    [Pattern(rf"(?<![\w&.'-])(?:{_ORG_TOKEN}[  ]){{1,4}}(?:{_LEGAL_FORMS})(?![\w])", 0.85)],
     postprocess=_trim_org,
 )
 
 ORGANIZATION_HYPHEN = RegexRecognizer(
     "organization_legal_form", E.ORGANIZATION,
-    [Pattern(rf"(?<![\w&.'’-])(?:{_ORG_TOKEN}\s){{0,2}}[{_UPPER}0-9][\w&.'’]*(?:-[{_UPPER}][\w.'’]*)*"
+    [Pattern(rf"(?<![\w&.'’-])(?:{_ORG_TOKEN}[  ]){{0,2}}[{_UPPER}0-9][\w&.'’]*(?:-[{_UPPER}][\w.'’]*)*"
              rf"-(?:{_HYPHEN_FORMS})(?![\w-])", 0.85)],
     postprocess=_trim_hyphen_org,
 )
 
 _NAME = rf"[{_UPPER}](?:['’][{_UPPER}])?[{_LOWER}]+(?:-[{_UPPER}][{_LOWER}]+)?"
 _PARTICLE = r"(?:von der|van der|von|van|de la|de|zu|del)"
-_FULL_NAME = rf"{_NAME}(?:\s(?:{_PARTICLE}\s)?{_NAME}){{0,2}}"
+# Name words on one line: "Dr. Vogt\nRichterin am Amtsgericht" is no name "Vogt Richterin".
+_FULL_NAME = rf"{_NAME}(?:[  ](?:{_PARTICLE}[  ])?{_NAME}){{0,2}}"
 _TITLES = r"(?:(?:Dr\.|Prof\.|Dipl\.-[A-Za-z]+\.?|med\.|jur\.|rer\.\s?nat\.)\s)*"
 
 ROLE_TERMS: dict[str, str] = {
@@ -634,7 +640,8 @@ class PersonRecognizer:
     name = "person_rules"
     languages: frozenset[str] = frozenset()
     _pattern = re.compile(
-        rf"(?<![\w-])(?P<trigger>{_HONORIFICS}|{_ROLE_ALT})(?:\s?,\s?|\s)(?:(?:{_HONORIFICS})\s)?{_TITLES}(?P<name>{_FULL_NAME})"
+        # A comma at the end of a line ends the role: "als Vorsitzende,\nJustizsekretärin Wagner".
+        rf"(?<![\w-])(?P<trigger>{_HONORIFICS}|{_ROLE_ALT})(?:[^\S\n]?,[^\S\n]?|\s)(?:(?:{_HONORIFICS})\s)?{_TITLES}(?P<name>{_FULL_NAME})"
     )
     _role_before = re.compile(rf"(?<![\w-])(?P<role>{_ROLE_ALT})(?![\w-])[^.\n;]{{0,25}}$")
     _role_after = re.compile(rf"^\s?(?:\(|,\s?(?:die|der|the|our|unsere?r?)?\s?)(?P<role>{_ROLE_ALT})(?![\w-])")
