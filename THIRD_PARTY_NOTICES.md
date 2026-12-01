@@ -89,7 +89,7 @@ this repository. CoNLL-2003 is not used anywhere in this repository (licence for
 
 ## Public PII and NER datasets (CC BY 4.0, MIT, Apache-2.0)
 
-`datasets/public/` contains the German parts of four datasets in converted form (`{id, text, entities}` per
+`datasets/public/` contains the German parts of the datasets below in converted form (`{id, text, entities}` per
 document, labels mapped to OpenAnonymizer types, person spans without salutation or title, labels without personal
 data dropped; `packages/core/scripts/public_pii.py`). They are used to measure the detector and, through
 `ner_train.py --public`, as NER training data.
@@ -106,8 +106,48 @@ data dropped; `packages/core/scripts/public_pii.py`). They are used to measure t
 - urchade/synthetic-pii-ner-mistral-v1 (Urchade Zaratiana, https://huggingface.co/datasets/urchade/synthetic-pii-ner-mistral-v1),
   Apache License 2.0. Changes: German documents only (picked by function words), tokens detokenized, labels
   mapped, every fifth document (by text hash) held out as test split.
+- naeyn/nobody-pii-synth-de (https://huggingface.co/datasets/naeyn/nobody-pii-synth-de), Apache License 2.0
+  (LICENSE and NOTICE in the dataset repository). Changes: German rows only, token spans converted to character
+  offsets, labels mapped; train and validation split used as train.
+- Wismut/nym-pii-multilingual-data (https://huggingface.co/datasets/Wismut/nym-pii-multilingual-data), MIT License.
+  Changes: German rows only (picked by function words), labels mapped, given name and surname joined to one person
+  span; train and validation split used as train.
+- masterofaudio2077/medical-pii-multilingual (https://huggingface.co/datasets/masterofaudio2077/medical-pii-multilingual),
+  Apache License 2.0. Changes: German file only, labels mapped (hospitals and practices as public bodies), every
+  fifth document (by text hash) held out as test split.
+- GraSCCo_PII v2 (Graz Synthetic Clinical text Corpus with PII annotations, GeMTeX project; Modersohn, Lohr,
+  Hahn et al., https://zenodo.org/records/15747389), CC BY 4.0. Changes: INCEpTION JSON converted to character
+  spans, labels mapped (hospitals and organisations as public bodies; titles, ages and professions dropped);
+  used as test split only.
+- DataikuNLP/kiji-pii-training-data (Dataiku, https://huggingface.co/datasets/DataikuNLP/kiji-pii-training-data),
+  Apache License 2.0. Changes: German rows only, rows with control characters (broken umlauts) or with passwords
+  and security tokens dropped, labels mapped, given name and surname joined to one person span.
+- gretelai/synthetic_pii_finance_multilingual (Gretel.ai, https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual),
+  Apache License 2.0. Changes: German train split only, rows with API keys, passwords, PINs or card security
+  codes dropped, labels mapped.
+- silver (`datasets/public/silver/`, raw files in `packages/core/scripts/silver/raw/`): snippets taken from
+  German Commons (coral-nlp, https://huggingface.co/datasets/coral-nlp/german-commons, version 1.1), namely
+  TEDEUTenders (EU procurement notices, PleIAs, https://huggingface.co/datasets/PleIAs/TEDEUTenders), CC BY 4.0,
+  and Wikinews German (https://de.wikinews.org, Wikinews contributors), CC BY 2.5. Changes: snippets of about
+  600–1,400 characters cut from the documents, whitespace normalised, named entities added by an LLM.
+- MobIE (DFKI-SLT, Hennig et al., https://huggingface.co/datasets/DFKI-SLT/mobie), CC BY 4.0. Changes: BIO tags
+  converted to character spans, labels mapped (companies as organisations, other organisations as public bodies,
+  streets as addresses; routes, stops and events dropped), documents also in the smartdata test split dropped.
+- gheim-ch-pii-212k (Joel Barmettler, https://huggingface.co/datasets/joelbarmettler/gheim-ch-pii-212k), CC BY 4.0
+  (texts partly from swiss-ai/apertus-pretrain-sources, Apache-2.0). Changes: German (de_ch) chunks only, a
+  deterministic sample of 12,159 training and 2,000 test chunks, labels mapped (private persons, addresses,
+  account numbers, e-mail, phone, dates).
+- EasyOctopus/german-ticket-privacy-data (https://huggingface.co/datasets/EasyOctopus/german-ticket-privacy-data),
+  Apache License 2.0. Changes: test split only, labels mapped.
 
-Not used: ai4privacy/open-pii-masking-500k (Llama Community License terms and written permission for commercial use).
+Not used: ai4privacy/open-pii-masking-500k (Llama Community License terms and written permission for commercial use),
+ai4privacy openpii-1m/1.5m and subsets (own licence), Babelscape multinerd/wikineural (CC BY-NC-SA 4.0).
+
+## Optional transformer encoders (not distributed)
+
+`packages/core/scripts/tf_train.py` fine-tunes a Hugging Face encoder that the user downloads; no weights are part
+of this repository. Measured: `deepset/gbert-base` (MIT). Libraries `torch` (BSD-3-Clause) and `transformers`
+(Apache-2.0) are not part of the default install.
 
 ## Optional GLiNER models (not distributed)
 

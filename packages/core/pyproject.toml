@@ -30,6 +30,8 @@ gliner = ["gliner>=0.2.16"]
 # Local OCR for scanned PDFs and images. Also needs the Tesseract binary with German data:
 # apt-get install tesseract-ocr tesseract-ocr-deu (see anonymizer/ocr.py).
 ocr = ["pypdfium2>=4", "Pillow>=10"]
+# Experimental transformer NER (detect/hf_ner.py, scripts/tf_train.py, docs/research/transformer-ner.md).
+transformer = ["torch>=2.2", "transformers>=4.50", "sentencepiece>=0.2"]
 
 [project.scripts]
 anonymizer = "anonymizer.cli:main"

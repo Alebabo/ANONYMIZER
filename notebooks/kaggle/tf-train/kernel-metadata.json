@@ -1,0 +1,1 @@
+{"id": "alessandrobonanno/anonymizer-tf-train", "title": "anonymizer-tf-train", "code_file": "tf_train_kaggle.ipynb", "language": "python", "kernel_type": "notebook", "is_private": true, "enable_gpu": true, "enable_internet": true, "dataset_sources": ["alessandrobonanno/anonymizer-tf"], "competition_sources": [], "kernel_sources": [], "model_sources": []}
