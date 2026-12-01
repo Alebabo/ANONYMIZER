@@ -50,9 +50,9 @@ rules:
     destinations: [local]
     action: allow
 
-  # Bank identifiers and public business identifiers stay readable.
+  # Bank identifiers, public business identifiers, courts and statutes ("§ 39 SGB V") stay readable.
   - id: public_references
-    entity: [bic, vat_id]
+    entity: [bic, vat_id, court, legal_citation]
     action: allow
   - id: confidentiality_markers
     entity: [business_secret_marker]

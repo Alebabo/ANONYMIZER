@@ -27,20 +27,24 @@ EMAIL = RegexRecognizer(
 
 PHONE = RegexRecognizer(
     "phone", E.PHONE,
+    # Blocks are separated by spaces only: a number never runs into the next line ("+43 664 1234567\n10:10 Agent").
     [
         # German international: +49 30 1234567, 0049 (0)171 123 4567
         # Single digits only as a block of their own: +49 160 9 77 42 103
-        Pattern(r"(?<![\w/.+])(?:\+49|0049)\s?(?:\(0\)\s?)?\(?\d{2,5}\)?(?:[\s/-]?\d{2,}|[ ]\d){1,5}(?![\w/])", 0.8),
+        Pattern(r"(?<![\w/.+])(?:\+49|0049)[ ]?(?:\(0\)[ ]?)?\(?\d{2,5}\)?(?:[ /-]?\d{2,}|[ ]\d){1,5}(?![\w/])", 0.8),
         # German national with separator after area code: 030 12345678, 0171/1234567
-        Pattern(r"(?<![\w/.,])0\d{2,5}(?:\s?/\s?|\s|-)\d{2,}(?:[\s-]\d{2,})*(?![\w/.,]\d)", 0.7),
-        # Dash after the area code and short blocks: 089 – 6 90 12 34, 0176 – 55 1 23 98 7
-        Pattern(r"(?<![\w/.,])0\d{2,5}[ ]?[-–—][ ]?\d{1,4}(?:[ ]\d{1,4}){1,5}(?![\w/.,]\d)", 0.7),
-        # Area code in brackets: (030) 1234567, (0157) 86376363
-        Pattern(r"(?<![\w(])\(0\d{2,5}\)\s?\d{2,}(?:[\s/-]\d{2,})*(?![\w/])", 0.75),
+        Pattern(r"(?<![\w/.,])0\d{2,5}(?:[ ]?/[ ]?|[ ]|-)\d{2,}(?:[ -]\d{2,})*(?![\w/.,]\d)", 0.7),
+        # Slash or dash after the area code, then short blocks: 089 – 6 90 12 34, 0911 / 7 89 01 23, 0171 – 4482910
+        Pattern(r"(?<![\w/.,])0\d{2,5}[ ]?[-–—/][ ]?\d{1,8}(?:[ ]\d{1,4}){0,5}(?![\w/.,]\d)", 0.7),
+        # Dots between the blocks: 0911.23456.399
+        Pattern(r"(?<![\w/.,])0\d{2,5}\.\d{3,8}(?:\.\d{1,5})?(?![\w/.,]\d)", 0.6),
+        # Area code in brackets, also in pairs of digits: (030) 1234567, (0 92 74) 88-41 07, (09 11) 2 34 56-0
+        Pattern(r"(?<![\w(])\(0\d{2,5}\)[ ]?\d{2,}(?:[ /-]\d{2,})*(?![\w/])", 0.75),
+        Pattern(r"(?<![\w(])\(0\d?(?:[ ]\d{1,3}){1,3}\)[ ]?\d{1,4}(?:[ -]\d{1,4}){0,5}(?![\w/])", 0.7),
         # Other international numbers
-        Pattern(r"(?<![\w+])\+(?!49)\d{1,3}[\s-]?\(?\d{1,4}\)?(?:[\s-]?\d{2,}){2,5}(?!\w)", 0.75),
+        Pattern(r"(?<![\w+])\+(?!49)\d{1,3}[ -]?\(?\d{1,4}\)?(?:[ -]?\d{2,}){2,5}(?!\w)", 0.75),
         # US: (555) 123-4567, 555-123-4567
-        Pattern(r"(?<![\w(])(?:\(\d{3}\)\s?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?!\w)", 0.6),
+        Pattern(r"(?<![\w(])(?:\(\d{3}\)[ ]?|\d{3}[ .-])\d{3}[ .-]\d{4}(?!\w)", 0.6),
     ],
     validator=v.phone_digit_count_ok,
     checksum=False,
@@ -233,12 +237,19 @@ class DateRecognizer:
     _patterns = [
         # A following time of day belongs to the date ("19.10.2026 00:09", "2026-11-09T23:23:34.118546047Z").
         re.compile(r"(?<![\d.])(?P<d>\d{1,2})\.\s?(?P<m>\d{1,2})\.\s?(?P<y>\d{4}|\d{2})(?![\d.]\d)"
-                   r"(?:,?\s(?:um\s)?\d{1,2}:\d{2}(?::\d{2})?(?:\s?Uhr)?(?!\d))?"),
+                   # Same cell only: "04.11.2026\t06:10" keeps the time column.
+                   r"(?:,?[ ](?:um[ ])?\d{1,2}:\d{2}(?::\d{2})?(?:[ ]?Uhr)?(?!\d))?"),
         re.compile(r"(?<!\d)(?P<y>\d{4})-(?P<m>\d{2})-(?P<d>\d{2})(?!\d)"
                    r"(?:[T ]\d{2}:\d{2}(?::\d{2}(?:[.,]\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?(?![\d:]))?"),
         re.compile(rf"(?<!\d)(?P<d>\d{{1,2}})\.?\s(?P<mn>{_MONTH_NAMES})\s(?P<y>\d{{4}})(?!\d)"),
         re.compile(rf"\b(?P<mn>{_MONTH_NAMES})\s(?P<d>\d{{1,2}})(?:st|nd|rd|th)?,\s(?P<y>\d{{4}})(?!\d)"),
         re.compile(r"(?<![\d/])(?P<m>\d{1,2})/(?P<d>\d{1,2})/(?P<y>\d{4})(?![\d/])"),
+        # Without a year: "Entlassung: 03.11.", "am 2.3.", "20. Oktober", "14. mai". Not at the start of a line
+        # ("2.3. Ergebnisse" is a heading) and not after a reference word ("Nr. 3.2.", "Ziff. 1.4.", "Version 4.2.").
+        re.compile(r"(?<![\d.§/])(?<!^)(?<!\n)(?<![Nn]r\. )(?<!Ziff\. )(?<!Rn\. )(?<!Tz\. )(?<!Version )"
+                   r"(?P<d>\d{1,2})\.(?P<m>\d{1,2})\.(?![\d.]|[ ]?\d{2,4}(?!\d))"),
+        re.compile(rf"(?<![\d.§])(?P<d>\d{{1,2}})\.[ ](?P<mn>(?i:Januar|Jänner|Februar|März|April|Mai|Juni|Juli|"
+                   rf"August|September|Oktober|November|Dezember))(?!\w|[ ]\d{{4}})"),
     ]
 
     def analyze(self, text: str, language: str) -> Iterable[Detection]:
@@ -333,6 +344,16 @@ _COURT_LONG = (
     r"Amtsgericht|Landgericht|Oberlandesgericht|Verwaltungsgericht|Oberverwaltungsgericht|Arbeitsgericht|"
     r"Landesarbeitsgericht|Sozialgericht|Landessozialgericht|Finanzgericht|Kammergericht"
 )
+# "LG Tobi", "VG Anna Berger" alone on a line: a greeting ("Liebe/Viele Grüße"), not the Landgericht.
+_GREETING_LINE_END = re.compile(r"[ \t]*[!.]?[ \t]*(?:\n|$)")
+
+
+def _is_greeting(text: str, start: int, end: int) -> bool:
+    line_start = text.rfind("\n", 0, start) + 1
+    return (text[start:start + 3] in ("LG ", "VG ") and not text[line_start:start].strip()
+            and _GREETING_LINE_END.match(text, end) is not None)
+
+
 COURT = RegexRecognizer(
     "court", E.COURT,
     [
@@ -350,6 +371,7 @@ COURT = RegexRecognizer(
         Pattern(r"\b(?:Supreme Court|Court of Appeals?|High Court|Crown Court|County Court|"
                 r"(?:United States )?District Court)(?:\sfor the\s[A-Z][a-z]+(?:\s(?:of\s(?:the\s)?)?[A-Z][a-z]+){0,4})?", 0.85),
     ],
+    postprocess=lambda text, start, end: None if _is_greeting(text, start, end) else (start, end),
 )
 
 # --------------------------------------------------------------------------
@@ -482,9 +504,17 @@ def _strip_leading_noise(text: str, start: int, end: int) -> tuple[int, list[str
     return offset, tokens
 
 
+# "Mahnbescheid AG Coburg", "Urteil AG München": "AG" is the local court, not a stock corporation.
+_COURT_AG = re.compile(r"[  ][A-ZÄÖÜ][a-zäöüß]")
+_BEFORE_COURT_AG = {"Mahnbescheid", "Vollstreckungsbescheid", "Urteil", "Beschluss", "Verfügung", "Vorinstanz",
+                    "Klage", "Antrag", "Verfahren", "Az", "Aktenzeichen", "Ladung", "Termin", "Protokoll"}
+
+
 def _trim_org(text: str, start: int, end: int) -> tuple[int, int] | None:
     offset, tokens = _strip_leading_noise(text, start, end)
     if len(tokens) < 2 or (len(tokens) == 2 and tokens[0] in _GENERIC_ORG_STEMS):
+        return None
+    if len(tokens) == 2 and tokens[1] == "AG" and tokens[0] in _BEFORE_COURT_AG and _COURT_AG.match(text, end):
         return None
     return offset, end
 
@@ -611,6 +641,8 @@ NAME_STOPWORDS = {
     "Vom", "Laut", "Gemäß", "Wegen", "Und", "Oder", "Aber", "Hat", "Ist", "War", "Wird", "Wurde", "Habe", "Haben",
     "Company", "Court", "The", "This", "That", "Client", "Party", "Counsel", "Defendant", "Plaintiff", "Witness",
     "Mandantschaft", "Gegenseite", "Gegner", "Verfahren", "Strafverfahren", "Ermittlungsverfahren", "Akte",
+    # Academic titles before an initial ("Prof. Dr. G. Wołowiec", "Dr. phil. Benali"): never the name itself.
+    "Dr", "Prof", "Dipl",
 }
 
 
@@ -868,10 +900,14 @@ SIGNATURE = RegexRecognizer(
     "signature", E.PERSON,
     [Pattern(rf"(?m)^[ \t]*{_CLOSING}[,!.]?[ \t]*\n(?:[ \t]*\n)?[ \t]*(?:(?:{_ROLE_ALT}|{_HONORIFICS}|i\.\s?[AV]\.)\s)*"
              rf"(?P<v>{_SIG_WORD}(?:[ \t]{_SIG_WORD}){{1,3}})[ \t]*(?=,|\n|$)", 0.7, group="v"),
+     # Closing and name on one line, typical for chats: "LG Tobi", "lg jule", "Cheers, Sarah"
+     Pattern(rf"(?m)^[ \t]*(?i:lg|vg|cheers|gruß|gruss|grüße|grüsse)[,]?[ \t]+(?P<v>{_SIG_WORD}(?:[ \t]{_SIG_WORD}){{0,2}})"
+             rf"[ \t]*[!.]?[ \t]*$", 0.7, group="v"),
      Pattern(rf"(?<![\w-])gez\.\s(?:(?:Dr\.|Prof\.)\s)?(?P<v>{_SIG_WORD}(?:\s{_SIG_WORD}){{1,3}})(?=\s*(?:,|\n|$))", 0.7,
              group="v")],
     validator=lambda x: x.split()[0].rstrip(".").capitalize() not in NAME_STOPWORDS and not any(
-        w.lower() in {"team", "ihr", "ihre", "ihr team", "kundenservice", "support", "abteilung", "der", "die", "das", "und"}
+        w.lower() in {"team", "ihr", "ihre", "ihr team", "kundenservice", "support", "abteilung", "der", "die", "das", "und",
+                       "aus", "an", "von", "nach", "zurück", "euch", "dich", "dir", "ihnen", "alle", "allen", "und"}
         for w in x.split()),
     checksum=False,
 )

@@ -1,13 +1,13 @@
 {
   "gretel": {
     "docs": 453,
-    "seconds": 16.2,
+    "seconds": 11.2,
     "masked_recall": 0.83,
     "sensitive_recall": 0.861,
     "sensitive_found": 736,
     "sensitive_total": 855,
     "skipped_docs": 71,
-    "masked_precision_lower_bound": 0.327,
+    "masked_precision_lower_bound": 0.325,
     "labels": {
       "name": {
         "total": 418,
@@ -158,13 +158,13 @@
   },
   "syntriq": {
     "docs": 687,
-    "seconds": 34.5,
+    "seconds": 32.7,
     "masked_recall": 0.985,
     "sensitive_recall": 0.985,
     "sensitive_found": 7870,
     "sensitive_total": 7991,
     "skipped_docs": 1,
-    "masked_precision_lower_bound": 0.539,
+    "masked_precision_lower_bound": 0.536,
     "labels": {
       "PERSON": {
         "total": 2955,
@@ -184,7 +184,7 @@
       "PHONE_NUMBER": {
         "total": 836,
         "masked": 1.0,
-        "typed": 0.989
+        "typed": 0.99
       },
       "CUSTOMER_ID": {
         "total": 469,
@@ -265,7 +265,7 @@
   },
   "easyoctopus": {
     "docs": 176,
-    "seconds": 0.9,
+    "seconds": 1.2,
     "masked_recall": 0.98,
     "sensitive_recall": 0.978,
     "sensitive_found": 219,

@@ -66,3 +66,49 @@ def test_small_amount_is_masked_without_digits():
     from anonymizer.anonymize.transforms import mask
 
     assert mask("30 €", "money") == "*** €" and mask("1.234,56 €", "money") == "*** €"
+
+
+def _found(text, kind):
+    from anonymizer.detect import Detector
+
+    return [d.text for d in Detector(DetectorConfig(enable_ner=False)).scan(text).detections if d.entity_type == kind]
+
+
+# Probe texts of 01.12.2026 (health, support, civil law, HR).
+@pytest.mark.parametrize("text, value", [
+    ("Kunde: +43 664 1234567\n10:10 Agent", "+43 664 1234567"),
+    ("ruf an 0151 2345678\n11 Uhr passt", "0151 2345678"),
+    ("Tel. (0 92 74) 88-41 07", "(0 92 74) 88-41 07"),
+    ("Zentrale (09 11) 2 34 56-0, Durchwahl", "(09 11) 2 34 56-0"),
+    ("Praxis 0911 / 7 89 01 23", "0911 / 7 89 01 23"),
+    ("Fax 0911.23456.399", "0911.23456.399"),
+    ("Telefon:\t0171 – 4482910", "0171 – 4482910"),
+])
+def test_phone_stays_on_its_line_and_in_group_forms(text, value):
+    assert _found(text, "phone") == [value]
+
+
+@pytest.mark.parametrize("text, values", [
+    ("04.11.2026\t06:10\tBKr", ["04.11.2026"]),
+    ("Entlassung: 03.11. Am 18.10. um 14:30 Uhr.", ["03.11.", "18.10."]),
+    ("EEG am 20. Oktober. Geplant am 14. mai.", ["20. Oktober", "14. mai"]),
+    ("2.3. Ergebnisse\nsiehe Nr. 3.2. und Ziff. 1.4., Version 4.2.", []),
+])
+def test_dates_without_year_and_cells(text, values):
+    assert _found(text, "date") == values
+
+
+def test_titles_are_no_names():
+    found = _found("Prof. Dr. G. Wołowiec und Herr Dr. phil. Abdelkader Benali.\nvon: Dr. med. Ömer Doğan", "person")
+    assert "Dr" not in found and "Ömer Doğan" in found
+
+
+def test_greeting_lg_is_no_court():
+    assert _found("danke!\nLG Tobi\n\nLG Anna Berger", "court") == []
+    assert _found("danke!\nLG Tobi\n\nLG Anna Berger", "person") == ["Tobi", "Anna Berger"]
+    assert _found("Urteil des LG München I vom", "court") == ["LG München"]
+
+
+def test_court_ag_after_procedure_word_is_no_company():
+    assert _found("Mahnbescheid AG Coburg vom 3. Mai 2026", "organization") == []
+    assert _found("Mahnbescheid AG Coburg vom 3. Mai 2026", "court") == ["AG Coburg"]

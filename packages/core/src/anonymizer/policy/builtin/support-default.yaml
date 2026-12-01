@@ -53,6 +53,11 @@ rules:
     entity: number
     action: pseudonymize
 
+  # Courts and statutes ("§ 39 SGB V", "Arbeitsgericht Köln") are public and no personal data.
+  - id: public_references
+    entity: [court, legal_citation]
+    action: allow
+
 default_action: redact
 critical_floor: true
 critical_floor_action: pseudonymize
