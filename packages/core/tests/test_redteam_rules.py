@@ -86,6 +86,18 @@ def test_genitive_and_first_name_mentions(rules):
     assert "Brenninger" not in out and "Claudia" not in out
 
 
+def test_citation_never_swallows_a_sentence(rules):
+    for text in ("Die Klägerin Anna Peters zahlte 900 EUR. Vgl. Schmidt, 12. Aufl.",
+                 "Am 3. März 2021 zahlte er an Frau Peters 1.250,00 EUR. Vgl. Palandt/Grüneberg, 80. Aufl."):
+        out = protect(rules, text)
+        assert "Peters" not in out and "Aufl." in out
+
+
+def test_quote_after_name_stays(rules):
+    text = "Herr Grabowski ruft an. INSERT INTO t VALUES ('Grabowski', 'x');"
+    assert "('PERSON_" in protect(rules, text) and "', 'x')" in protect(rules, text)
+
+
 def test_noun_after_article_is_no_mention(rules):
     text = "Frau Sommer will erst nach dem Sommer entscheiden. Herr Richter ist Zeuge; der Richter am Amtsgericht lädt."
     out = protect(rules, text)

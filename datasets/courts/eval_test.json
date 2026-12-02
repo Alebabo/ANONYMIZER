@@ -1,7 +1,7 @@
 {
   "split": "test",
   "docs": 56,
-  "seconds": 26.6,
+  "seconds": 70.5,
   "recall": {
     "ADDR": {
       "found": 3,

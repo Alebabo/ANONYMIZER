@@ -180,7 +180,10 @@ _SENTENCE_START = (r"(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einer|Es|Er|Sie|Wir|Ich
                    r"Von|Vom|Zu|Zum|Zur|Und|Für|Gegen|Wie|The|A|On|At|And|For)\b")
 # The second part of a city stays on the same line ("Frankfurt am Main", "Berlin-Mitte"); a line break or the
 # next sentence ("10115 Berlin\n\nIn der Sache") ends it.
-_DE_CITY = rf"{_CAP}(?:[ \t-](?:am|an der|im|a\.\s?d\.)?[ \t]?(?!{_SENTENCE_START}){_CAP})?"
+# A second capitalised word only with a hyphen, a particle or after a prefix ("Bad Kreuznach", "Halle an der Saale"):
+# "Amtsgericht Marion Seidelbast" is the court followed by a judge's name, and courts are sent unchanged.
+_DE_CITY = (rf"(?:(?:Bad|Sankt|St\.|Neu|Alt|Groß|Klein|Hohen|Bergisch|Schwäbisch|Hann\.)[ \t])?{_CAP}"
+            rf"(?:-{_CAP}|[ \t](?:am|an der|im|a\.\s?d\.)[ \t]?(?!{_SENTENCE_START}){_CAP})?")
 
 ADDRESS = RegexRecognizer(
     "address", E.ADDRESS,
@@ -329,6 +332,7 @@ _SUBDIV = (r"(?:,?\s(?:Abs\.?|Absatz|S\.?|Satz|Nr\.?|Halbs(?:atz|\.)?|Hs\.?|Buch
 _PARA = rf"\d+\s?[a-z]?(?:\s?(?:ff?\.|-\s?\d+[a-z]?))?{_SUBDIV}*"
 _AUTHOR = r"(?:(?:v\.|von|de|van)\s)?[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)?"
 _AUTHORS = rf"{_AUTHOR}(?:\s?/\s?{_AUTHOR}){{0,5}}"
+_CITATION_GAP = r"(?:(?![.!?]\s+[A-ZÄÖÜ]|€|EUR\b|Euro\b|Herrn?\b|Frau\b)[^;()<>\n])"
 LEGAL_CITATION = RegexRecognizer(
     "legal_citation", E.LEGAL_CITATION,
     [
@@ -342,8 +346,10 @@ LEGAL_CITATION = RegexRecognizer(
                 r"JZ|FamRZ|ZfBR|BauR|LVerfGE|Slg\.)\s\d{1,4}(?:\.\d+)?(?:,\s?(?:I-)?\d+)?", 0.9),
         # Legal literature: author(s), optionally "in: editors", then edition, "a. a. O.", "§ x Rn." or a journal
         # with year. Only with one of these markers, so a name in running text is never taken for an author.
-        Pattern(rf"\b{_AUTHORS}(?:,?\sin:?\s{_AUTHORS})?,?\s(?:a\.\s?a\.\s?O\.|aaO|"
-                rf"[^;()<>\n]{{0,60}}?(?:\d+\.\sAufl(?:\.|age)?|§\s?\d+[a-z]?(?:\s[A-Z][\w-]{{1,10}})?\s(?:Rn|RdNr|Rdn|Rz)\b)|"
+        # The gap before the edition never crosses a sentence, an amount or a salutation: "Die Klägerin Anna Peters
+        # zahlte 900 EUR. Vgl. Schmidt, 12. Aufl." must not become one citation (citations are sent unchanged).
+        Pattern(rf"\b(?!{_SENTENCE_START}){_AUTHORS}(?:,?\sin:?\s{_AUTHORS})?,?\s(?:a\.\s?a\.\s?O\.|aaO|"
+                rf"{_CITATION_GAP}{{0,60}}?(?:\d+\.\sAufl(?:\.|age)?|§\s?\d+[a-z]?(?:\s[A-Z][\w-]{{1,10}})?\s(?:Rn|RdNr|Rdn|Rz)\b)|"
                 rf"[A-Z][A-Za-z]{{1,6}}\s(?:19|20)\d{{2}},\s(?:S\.\s)?\d+)", 0.85),
         # A bare reference without statute ("§ 5 Abs. 1") is public, but it may also be a contract clause.
         Pattern(rf"§§?\s?\d+\s?[a-z]?{_SUBDIV}+", 0.6),

@@ -133,7 +133,7 @@ def _caps_edits(view: str) -> list[tuple[int, int, str]]:
         for words in runs:
             long = [m for m in words if len(m.group(0).rstrip(".")) >= 3 and m.group(0).rstrip(".") not in _CAPS_KEEP]
             # The name of a decision after its citation ("GRUR 2010, 933 Rn. 32 – BARBARA BECKER") is public.
-            if _CASE_NAME.search(line, 0, words[0].start()):
+            if _CASE_NAME.search(line, max(0, words[0].start() - 8), words[0].start()):
                 continue
             if len(long) < 2 or not any(len(m.group(0).rstrip(".")) >= 4 and _VOWEL.search(m.group(0))
                                         and m.group(0) not in _CAPS_FORMS for m in long):
@@ -145,7 +145,7 @@ def _caps_edits(view: str) -> list[tuple[int, int, str]]:
                 elif word in _CAPS_LOWER:
                     new = word.lower()
                 elif (len(word.rstrip(".")) >= 3 and _VOWEL.search(word) and word.rstrip(".") not in _CAPS_KEEP
-                      and not _CAPS_CODE.search(line, 0, m.start())
+                      and not _CAPS_CODE.search(line, max(0, m.start() - 20), m.start())
                       and not (len(word) in (8, 11) and word[4:6] in _BIC_COUNTRIES)):
                     new = "-".join(part.capitalize() for part in word.split("-"))
                 else:
@@ -290,6 +290,7 @@ class Detector:
                 warnings.append(f"GLiNER disabled: {exc}")
 
         candidates = [cut for det in candidates if (cut := split_at_breaks(text, det)) is not None]
+        candidates = courts_yield_to_names(candidates)
         accepted, _ = resolve_overlaps(candidates)
         candidates.extend(propagate_mentions(text, accepted))
         accepted, suppressed = resolve_overlaps(candidates)
@@ -340,6 +341,28 @@ def split_at_breaks(text: str, det: Detection) -> Detection | None:
     start = det.start + value.index(first)
     return make_detection(det.entity_type, det.category, start, start + len(first), first, det.confidence,
                           det.recognizer, det.validated, det.attributes)
+
+
+def courts_yield_to_names(candidates: list[Detection]) -> list[Detection]:
+    """"Richterin am Amtsgericht Marion Seidelbast": the court rule takes "Marion" for the city, but a person reaching
+    past the court's end shows that the court ends before it. Courts stay readable, so the name must not be inside."""
+    persons = [d for d in candidates if d.entity_type == E.PERSON]
+    out: list[Detection] = []
+    for det in candidates:
+        if det.entity_type == E.COURT and " " in det.text:
+            clash = [p for p in persons if det.start < p.start < det.end < p.end]
+            if clash:
+                cut = min(p.start for p in clash)
+                head = det.text[:cut - det.start].rstrip()
+                if not head or " " in head:
+                    pass
+                elif head.isupper() or len(head) <= 5:
+                    continue  # "LG Anna Berger": a greeting with a name, "LG" alone is no court
+                else:
+                    det = make_detection(det.entity_type, det.category, det.start, det.start + len(head), head,
+                                         det.confidence, det.recognizer, det.validated, det.attributes)
+        out.append(det)
+    return out
 
 
 def _rank(det: Detection) -> tuple:
@@ -433,8 +456,9 @@ def propagate_mentions(text: str, accepted: list[Detection]) -> list[Detection]:
         single = " " not in value
         for variant in variants:
             pattern = INNER_WS.join(re.escape(token) for token in variant.split())
-            # Genitive and possessive belong to the name: "Brenningers Aussage", "Müller's Anwalt".
-            for m in re.finditer(rf"(?<![\w-]){pattern}(?:s|['’]s?)?(?![\w-])", text):
+            # Genitive and possessive belong to the name: "Brenningers Aussage", "Müller's Anwalt", "Strauß' Anwalt".
+            # A bare apostrophe only after s/x/z/ß, otherwise it closes a quote ('Grabowski').
+            for m in re.finditer(rf"(?<![\w-]){pattern}(?:s|['’]s|(?<=[sxzß])['’])?(?![\w-])", text):
                 # After an article a single word is the noun, not the person: "nach dem Sommer", "der Richter am
                 # Amtsgericht" next to a "Frau Sommer" or "Herr Richter".
                 if single and _ARTICLE_BEFORE.search(text, max(0, m.start() - 8), m.start()):
