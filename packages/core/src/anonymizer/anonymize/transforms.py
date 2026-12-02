@@ -93,6 +93,10 @@ def generalize(value: str, entity_type: str) -> str | None:
     if entity_type in (E.DATE, E.DATE_OF_BIRTH):
         m = _YEAR.search(value)
         return m.group(1) if m else None
+    if entity_type == "date_indirect":  # "am 13. Jahrestag des Mauerfalls" -> "[ZEITANGABE]"
+        from anonymizer.detect.temporal import decade  # noqa: PLC0415
+
+        return f"[ZEITANGABE: {d}]" if (d := decade(value)) else "[ZEITANGABE]"
     if entity_type == E.ADDRESS:
         for regex in (_DE_CITY, _US_CITY):
             m = regex.search(value.strip())

@@ -136,6 +136,39 @@ def test_identifiers(rules, text, entity_type, value):
     assert value in found(rules, text, entity_type)
 
 
+@pytest.mark.parametrize("text, term", [
+    ("ich leide an Multipler Sklerose", "Multipler Sklerose"),
+    ("Sie ist zu 70 % schwerbehindert.", "70 % schwerbehindert"),
+    ("dialysepflichtig, Blutgruppe AB negativ", "Blutgruppe AB negativ"),
+    ("Der Sohn hat das Down-Syndrom.", "Down-Syndrom"),
+    ("Er wurde gestern festgenommen.", "festgenommen"),
+])
+def test_special_categories(rules, text, term):
+    assert term in [d.text for d in rules.scan(text, "de").detections
+                    if d.entity_type in ("health_data", "criminal_record")]
+
+
+# --- dates told through events ------------------------------------------------------
+
+@pytest.mark.parametrize("text, phrase, out", [
+    ("Ich habe Geburtstag am 13. Jahrestag des Mauerfalls.", "13. Jahrestag des Mauerfalls", "[ZEITANGABE]"),
+    ("Herr Ott wurde am Tag nach Heiligabend 1987 geboren.", "Tag nach Heiligabend 1987", "[ZEITANGABE: 1980er]"),
+    ("Wir haben am Tag des Brexit-Referendums geheiratet.", "Tag des Brexit-Referendums", "[ZEITANGABE]"),
+])
+def test_indirect_dates_are_coarsened(rules, text, phrase, out):
+    assert found(rules, text, "date_indirect") == [phrase]
+    assert out in protect(rules, text) and phrase not in protect(rules, text)
+
+
+@pytest.mark.parametrize("text", [
+    "Der Kläger ist seit 2008 bei der Beklagten beschäftigt.",  # deadlines are computed from it
+    "Weihnachten 1990 wurde die Firma gegründet.",              # no personal life event
+    "Am Heiligabend ist die Kanzlei geschlossen.",
+])
+def test_plain_periods_and_impersonal_events_stay(rules, text):
+    assert found(rules, text, "date_indirect") == []
+
+
 def test_no_plate_or_bic_without_context(rules):
     assert found(rules, "Siehe Produkt HD XY 12 im Katalog", "license_plate") == []
     assert found(rules, "Die COMMERZBANK ist zuständig", "bic") == []

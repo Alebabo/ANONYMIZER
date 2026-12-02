@@ -26,6 +26,7 @@ expected:
   - {type: date, text: 1. April 2015}
   - {type: money, text: 5.200 EUR, risk: sensitive}
   - {type: social_security_number, text: 12 150385 M 012}
+  - {type: health_data, text: schwerbehindert}
   - {type: health_data, text: Grad der Behinderung}
   - {type: special_category, text: Gewerkschaftsmitglied}
   - {type: date, text: 30.06.2024}
@@ -36,5 +37,3 @@ expected:
   - {type: address, text: "Am Rosengarten 7a, 50667 Köln"}
 must_not_detect:
   - {type: person, text: Beklagten}
-known_false_negatives:
-  - {type: health_data, text: schwerbehindert, note: "Adjective form missing from the health lexicon."}

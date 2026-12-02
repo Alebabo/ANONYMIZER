@@ -38,6 +38,11 @@ rules:
   - id: dates
     entity: [date, date_of_birth]
     action: pseudonymize
+  # A date told through an event in a sentence about a personal life event ("am 13. Jahrestag des Mauerfalls
+  # geboren") keeps at most its decade: [ZEITANGABE: 2000er]. Plain years and periods stay (deadlines).
+  - id: indirect_dates
+    entity: date_indirect
+    action: generalize
   - id: amounts
     entity: money
     action: mask

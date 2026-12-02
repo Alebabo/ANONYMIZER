@@ -12,6 +12,7 @@ from collections.abc import Iterable
 
 from anonymizer.detect import validators as v
 from anonymizer.detect.base import Pattern, RegexRecognizer, lexicon
+from anonymizer.detect.temporal import TEMPORAL_PHRASE
 from anonymizer.models import DEFAULT_CATEGORIES, Category, Detection, EntityType as E, make_detection
 
 I = re.IGNORECASE
@@ -399,6 +400,17 @@ HEALTH = RegexRecognizer(
             r"Drogenabhängigkeit", r"Suchterkrankung", r"Burn-?out", r"Bandscheibenvorfall", r"Herzinfarkt",
             r"Schlaganfall", r"Demenz", r"Reha(?:bilitation)?", r"Klinikaufenthalt", r"Krankheit", r"erkrankt",
             r"Erkrankung",
+            # Named conditions and care data (red-team 02.12.2026, docs/research/indirect-leaks).
+            r"[Mm]ultiple[rn]? Sklerose", r"Down-Syndrom", r"Trisomie(?: \d+)?", r"Progerie", r"Mukoviszidose",
+            r"Epilepsie", r"epileptisch\w*", r"Parkinson", r"Alzheimer", r"Autismus", r"autistisch\w*", r"ADHS",
+            r"Schizophrenie", r"schizophren\w*", r"bipolar\w*", r"Morbus [A-ZÄÖÜ][a-zäöüß]+", r"HIV-positiv",
+            r"Hepatitis(?: [A-E])?", r"Chemotherapie", r"Bestrahlung", r"Dialyse", r"dialysepflichtig",
+            r"Spender(?:niere|herz|leber|organ)", r"(?:Nieren|Herz|Leber|Lungen|Organ)transplantation",
+            r"transplantiert", r"Blutgruppe [ABO0]{1,2}(?: ?(?:positiv|negativ|[+-]))?", r"schwerbehindert\w*",
+            r"\d{2,3}\s?%\s(?:schwer)?behindert", r"GdB(?:\svon)?\s\d{2,3}", r"Pflegegrad(?:\s\d)?",
+            r"Querschnittslähmung", r"querschnittsgelähmt", r"Fehlgeburt", r"Schwangerschaftsabbruch",
+            r"Suizidversuch", r"suizidal", r"Essstörung", r"Magersucht", r"Anorexie", r"Bulimie",
+            r"Angststörung", r"Panikattacken?", r"Posttraumatische Belastungsstörung", r"PTBS",
             r"diagnos(?:is|ed)", r"depression", r"cancer", r"tumou?r", r"pregnan(?:t|cy)", r"psychiatric",
             r"psychotherapy", r"disability", r"medication", r"addiction", r"sick leave",
             r"medical condition", r"illness", r"heart attack", r"stroke", r"dementia", r"chemotherapy",
@@ -441,7 +453,7 @@ CRIMINAL_RECORD = RegexRecognizer(
     "criminal_record", E.CRIMINAL_RECORD,
     [Pattern(lexicon([
         r"vorbestraft", r"Vorstrafen?", r"Bundeszentralregister", r"Führungszeugnis", r"Strafregister",
-        r"Haftstrafe", r"Bewährungsstrafe",
+        r"Haftstrafe", r"Bewährungsstrafe", r"festgenommen", r"Festnahme", r"Untersuchungshaft", r"Haftbefehl",
         r"criminal record", r"prior conviction\w*", r"convicted", r"previous convictions?",
     ]), 0.8, flags=I),
      # "verurteilt" only with a penalty in the same sentence: civil judgments "verurteilen" to pay or to vacate
@@ -1355,7 +1367,7 @@ def builtin_recognizers() -> list:
         LICENSE_PLATE, PERSON_FIELD, SIGNATURE, TABLE_NAMES, JSON_FIELDS, HANDLE, PROFILE_URL, BIRTH_NAME, MONEY_WORDS, CARD_DETAILS, PASSWORD,
         LOWER_ADDRESS, CHAT_SPEAKER, ADDRESS_FIELD, FOREIGN_ADDRESS, IP_ADDRESS,
         MAC_ADDRESS, OBFUSCATED_EMAIL, BIC_CONTEXT, PLATE_CONTEXT, LOWER_STREET, CHAT_NAMES, KIN_NAMES, PARTY_NAMES,
-        BIRTH_PLACE,
+        BIRTH_PLACE, TEMPORAL_PHRASE,
         NUMBER,
     ]
 

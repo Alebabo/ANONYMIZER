@@ -51,7 +51,9 @@ Ein Modell, drei Wege, es zu nutzen, alle in den Traces protokolliert (Kanal `ap
 
 188 synthetische Anfragen (`datasets/redteam/`, `python packages/core/scripts/redteam.py`): ohne Leck 72,3 % ->
 92,6 %, Werte geschützt 88,7 % -> 97,5 %, durch Normalisierung vor der Erkennung und neue Regeln. Indirekte Lecks
-(Zeitangaben über Ereignisse, Quasi-Identifikatoren, Verkettung) sind untersucht, aber noch nicht umgesetzt:
+(Zeitangaben über Ereignisse, Quasi-Identifikatoren, Verkettung) sind untersucht; umgesetzt sind ein erweitertes
+Gesundheits-Lexikon und der Typ `date_indirect` („13. Jahrestag des Mauerfalls“ -> `[ZEITANGABE]`), offen sind
+Quasi-Identifikatoren und Verkettung:
 [docs/research/indirect-leaks/README.md](docs/research/indirect-leaks/README.md). Gretel-Präzisionsuntergrenze
 0,326 -> 0,324 durch korrekt erkannte, dort nicht annotierte BIC-, Rechnungs- und HRB-Nummern.
 

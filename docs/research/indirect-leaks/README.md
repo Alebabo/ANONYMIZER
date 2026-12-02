@@ -65,5 +65,25 @@ Fälle in `datasets/redteam/indirect/`, Berichte in diesem Ordner. Heute geschü
   Konversation, Anrede neutralisieren (Policy-Option), Datumsverschiebung um einen geheimen Versatz, Teil-Treffer zu
   Ganz-Treffern erweitern.
 
-Reihenfolge der nächsten Schritte: Gesundheits-Lexikon (Art. 9, höchstes Risiko), Regel für Zeitangaben mit
-persönlichem Anker, Quasi-Identifikator-Signal mit Review-Hinweis, Angreifer-Messung mit lokalem Modell.
+## 3. Umgesetzt am 02.12.2026 (zweite Runde)
+
+- Gesundheits-Lexikon (Art. 9) erweitert: benannte Erkrankungen (Multiple Sklerose, Down-Syndrom, Epilepsie,
+  Morbus X …), Dialyse, Transplantation, Blutgruppe, „70 % schwerbehindert“, GdB, Pflegegrad, psychische Erkrankungen;
+  Strafbezug „festgenommen“, Haftbefehl, Untersuchungshaft. Diese Texte bleiben nach `legal-default` lokal.
+- Neuer Typ `date_indirect` (`detect/temporal.py`): Ereignis, Feiertag, Jahrestag, n. Geburtstag oder Jahr in Worten
+  in einem Satz mit persönlichem Lebensereignis und Personenbezug. `legal-default` generalisiert zu
+  `[ZEITANGABE: 1980er]` bzw. `[ZEITANGABE]`. Bewusst nicht erfasst: bloße Jahre und Zeiträume („seit 2008
+  beschäftigt“, „vor drei Jahren gekündigt“), weil Fristen daraus berechnet werden.
+
+| Datei | vorher | nachher |
+|---|---|---|
+| `temporal.jsonl` (Spannen) | 13 % | 72 % |
+| `temporal_holdout.jsonl` (Spannen) | – | 90 % (Ereignisliste danach ergänzt, also nicht mehr unabhängig) |
+| Negativfälle (`temporal_neg*`) | – | kein Fehlalarm durch die neue Regel |
+| `quasi.jsonl` (Spannen) | 24 % | 32 % |
+
+LER, Gerichte und Finanzdaten unverändert gegenüber Runde 5 (die Regel feuert auf LER-Test kein einziges Mal).
+
+Offen: Quasi-Identifikator-Signal mit Review-Hinweis (`detect/quasi.py`, Policy `legal-strict`), Policy-Optionen
+aus linkage.md (Anrede neutralisieren, Datumsverschiebung, Namespace pro Konversation), Angreifer-Messung mit
+lokalem Modell, ein neuer unabhängiger Hold-out-Satz für Zeitangaben.
