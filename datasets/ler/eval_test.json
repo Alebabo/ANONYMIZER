@@ -2,7 +2,7 @@
   "split": "test",
   "docs": 1113,
   "ner": true,
-  "seconds": 29.0,
+  "seconds": 19.3,
   "entities_partial": {
     "micro": {
       "tp": 629,
@@ -107,9 +107,9 @@
       "rate": 0.919
     },
     "RS": {
-      "found": 1200,
+      "found": 1192,
       "total": 1245,
-      "rate": 0.964
+      "rate": 0.957
     }
   },
   "case_numbers_in_case_law": {

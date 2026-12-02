@@ -13,7 +13,7 @@ from anonymizer.detect.base import Recognizer, supports
 from anonymizer.detect.context import SignalIndex, find_signals
 from anonymizer.detect.gliner_ner import GlinerRecognizer, from_env as _gliner_env, parse_types
 from anonymizer.detect.ner import NERUnavailable, SpacyRecognizer
-from anonymizer.detect.recognizers import NAME_STOPWORDS, builtin_recognizers, custom_recognizer
+from anonymizer.detect.recognizers import _BIC_COUNTRIES, NAME_STOPWORDS, builtin_recognizers, custom_recognizer
 from anonymizer.models import (
     INNER_WS, Category, Detection, EntityType as E, ScanResult, Signal, Suppressed, make_detection,
 )
@@ -52,6 +52,9 @@ NER_STOPWORDS = {
     # Products and mail client footers ("Gesendet von Outlook für Mac").
     "Mastercard", "MasterCard", "Girocard", "girocard", "Visa", "iPhone", "iPad", "Android", "Outlook", "Mac",
     "Gesendet",
+    # Platforms and field labels that NER reads as organisations or names ("Skype: …", "Kto.", "Jahrgang 1961").
+    "Twitter", "Instagram", "Skype", "WhatsApp", "Facebook", "LinkedIn", "Xing", "TikTok", "YouTube", "Discord", "Mobil",
+    "Amex", "Kto", "Morbus", "Jahrgang", "Inhaber", "Inhaberin",
 }
 
 # Entity types whose text is a value (name, address, ...). Context words
@@ -73,13 +76,148 @@ _STOP_EN = {"the", "and", "is", "of", "to", "that", "with", "for", "our", "we", 
 _UMLAUT = re.compile(r"[äöüß]")
 
 
+# Header lines of a forwarded mail are in the language of the mail client, not of the message.
+_MAIL_HEADER = re.compile(r"(?im)^[ \t>]*(?:from|sent|to|cc|bcc|subject|date|von|an|gesendet|betreff|datum)\s?:.*$")
+
+
 def detect_language(text: str) -> str:
-    words = re.findall(r"[a-zäöüß]+", text.lower())
+    words = re.findall(r"[a-zäöüß]+", _MAIL_HEADER.sub("", text).lower())
     de = sum(w in _STOP_DE or bool(_UMLAUT.search(w)) for w in words)
     en = sum(w in _STOP_EN for w in words)
     if de == en:
         return "unknown"
     return "de" if de > en else "en"
+
+
+# ----------------------------------------------------------------------
+# Detection view: the text as the recognizers should see it. Invisible characters split names ("Bal​thasar"),
+# markup glues to them ("**Max Muster**", "[Max Muster](mailto:…)"), letter-spacing hides them ("M e i e r") and
+# capitals defeat both rules and NER ("KLÄGER: HANS MEIER"). The view removes these; spans are mapped back, so
+# replacements always cover the original characters.
+_INVISIBLE = re.compile("[­᠎​-‏⁠-⁤﻿]")
+_WIDE = re.compile("[！-～　]")
+_EMPHASIS = re.compile(r"(?<![*\w])\*\*(?=[^\s*])|(?<=[^\s*])\*\*(?![*\w])|(?<![_\w])__(?=[^\s_])|(?<=[^\s_])__(?![_\w])")
+_LINK_OPEN = re.compile(r"\[(?=[^\]\n]{1,80}\]\()")
+_LINK_CLOSE = re.compile(r"(?<=[^\s\[])\](?=\()")
+_URL_SPACE = re.compile(r"(?<=[A-Za-zÄÖÜäöüß])%20(?=[A-Za-zÄÖÜäöüß])")
+_SPACED = re.compile(r"(?<!\w)(?<!\s\w )[A-ZÄÖÜ](?: [a-zäöüßA-ZÄÖÜ]){3,}(?![\w])")
+_CAPS = re.compile(r"(?<![\w.])[A-ZÄÖÜ]{2,}(?:-[A-ZÄÖÜ]{2,})*\.?(?![\w])")
+_VOWEL = re.compile(r"[AEIOUÄÖÜY]")
+# Written in capitals on purpose: statutes, registers, formats. They stay as they are.
+_CAPS_KEEP = {"IBAN", "SEPA", "SCHUFA", "DSGVO", "GDPR", "BDSG", "HTML", "JSON", "UTF", "EURO", "AKTE", "ANLAGE",
+              "ANLAGEN", "BAFIN", "NATO", "UNO", "OECD", "ADAC", "HUK", "AOK", "DAX", "GEMA", "IHK", "FIFA", "UEFA",
+              "COVID", "AIDS", "HIV", "ICD", "ID", "PIN", "TAN", "PUK", "USA", "EU", "UK"}
+_CAPS_FORMS = {"GMBH": "GmbH", "GGMBH": "gGmbH", "MBH": "mbH", "KGAA": "KGaA", "GBR": "GbR", "CO.": "Co.", "CO": "Co",
+               "UG": "UG", "KG": "KG", "AG": "AG", "OHG": "OHG", "SE": "SE", "EG": "eG", "INC.": "Inc.", "LTD.": "Ltd."}
+_CASE_NAME = re.compile(r"\d[ \t]*[–-][ \t]*\Z")
+_CAPS_GAP = re.compile(r"[ \t]*[,:;&/]?[ \t]*|[ \t]+(?:und|u\.|von|vom|der|des)[ \t]+")
+# A code after its label stays as written: "BIC: COBADEFFXXX", "Ref.: ABCDEF".
+_CAPS_CODE = re.compile(r"(?<![\w])(?i:bic|swift|iban|code|id|nr\.?|kennung|kennzeichen|ref\.?|passwort|kennwort)\s*[:#=]?\s*\Z")
+_CAPS_LOWER = {"DER", "DIE", "DAS", "DES", "DEN", "DEM", "UND", "VON", "VOM", "ZUM", "ZUR", "GEGEN", "WEGEN", "FÜR", "MIT",
+               "BEI", "AUS", "EIN", "EINE", "EINES", "EINER", "IM", "AM", "IN", "AN", "ZU", "AUF", "ODER", "GEB."}
+
+
+def _caps_edits(view: str) -> list[tuple[int, int, str]]:
+    """Title case for runs of capitalised words; a single capitalised word ("BGB", "URTEIL") stays."""
+    edits: list[tuple[int, int, str]] = []
+    pos = 0
+    for line in view.split("\n"):
+        # Runs of neighbouring capitalised words ("KLÄGER: HANS MEIER, BIRKENALLEE 9"); a word on its own between
+        # figures ("GRUR 2010, 933 – BARBARA BECKER; GRUR") is a citation and stays.
+        runs: list[list[re.Match[str]]] = []
+        for m in _CAPS.finditer(line):
+            if runs and _CAPS_GAP.fullmatch(line, runs[-1][-1].end(), m.start()):
+                runs[-1].append(m)
+            else:
+                runs.append([m])
+        for words in runs:
+            long = [m for m in words if len(m.group(0).rstrip(".")) >= 3 and m.group(0).rstrip(".") not in _CAPS_KEEP]
+            # The name of a decision after its citation ("GRUR 2010, 933 Rn. 32 – BARBARA BECKER") is public.
+            if _CASE_NAME.search(line, 0, words[0].start()):
+                continue
+            if len(long) < 2 or not any(len(m.group(0).rstrip(".")) >= 4 and _VOWEL.search(m.group(0))
+                                        and m.group(0) not in _CAPS_FORMS for m in long):
+                continue
+            for m in words:
+                word = m.group(0)
+                if word in _CAPS_FORMS:
+                    new = _CAPS_FORMS[word]
+                elif word in _CAPS_LOWER:
+                    new = word.lower()
+                elif (len(word.rstrip(".")) >= 3 and _VOWEL.search(word) and word.rstrip(".") not in _CAPS_KEEP
+                      and not _CAPS_CODE.search(line, 0, m.start())
+                      and not (len(word) in (8, 11) and word[4:6] in _BIC_COUNTRIES)):
+                    new = "-".join(part.capitalize() for part in word.split("-"))
+                else:
+                    continue
+                if len(new) == len(word) and new != word:
+                    edits.append((pos + m.start(), pos + m.end(), new))
+        pos += len(line) + 1
+    return edits
+
+
+def _regex_edits(regex: re.Pattern[str], repl: str | None = None):
+    def edits(view: str) -> list[tuple[int, int, str]]:
+        return [(m.start(), m.end(), repl if repl is not None else "") for m in regex.finditer(view)]
+    return edits
+
+
+def _spaced_edits(view: str) -> list[tuple[int, int, str]]:
+    return [(m.start() + i, m.start() + i + 1, "") for m in _SPACED.finditer(view)
+            for i, ch in enumerate(m.group(0)) if ch == " "]
+
+
+_VIEW_PASSES = (
+    lambda view: [(m.start(), m.end(), "") for m in _INVISIBLE.finditer(view)],
+    lambda view: [(m.start(), m.end(), unicodedata.normalize("NFKC", m.group(0))) for m in _WIDE.finditer(view)],
+    _regex_edits(_EMPHASIS), _regex_edits(_LINK_OPEN), _regex_edits(_LINK_CLOSE, " "), _regex_edits(_URL_SPACE, " "),
+    _spaced_edits, _caps_edits,
+)
+
+
+def detection_view(text: str) -> tuple[str, list[int] | None]:
+    """The cleaned text and, per character of it, the offset in ``text``; None if nothing changed."""
+    view, origin = text, None
+    for make_edits in _VIEW_PASSES:
+        edits = make_edits(view)
+        if not edits:
+            continue
+        index = origin or list(range(len(view)))
+        parts: list[str] = []
+        new_origin: list[int] = []
+        pos = 0
+        for start, end, rep in sorted(edits):
+            if start < pos:
+                continue
+            parts.append(view[pos:start])
+            new_origin.extend(index[pos:start])
+            parts.append(rep)
+            # Same length: character by character; otherwise every new character stands for the first old one.
+            new_origin.extend(index[start:end] if len(rep) == end - start else [index[start]] * len(rep))
+            pos = end
+        parts.append(view[pos:])
+        new_origin.extend(index[pos:])
+        view, origin = "".join(parts), new_origin
+    if origin is not None and view == text:
+        return text, None
+    return view, origin
+
+
+def _map_back(result: ScanResult, text: str, origin: list[int]) -> ScanResult:
+    def span(start: int, end: int) -> tuple[int, int]:
+        s = origin[start] if start < len(origin) else len(text)
+        e = origin[end - 1] + 1 if 0 < end <= len(origin) else (len(text) if end > len(origin) else s)
+        return s, max(s, e)
+
+    def det(d: Detection) -> Detection:
+        s, e = span(d.start, d.end)
+        return d.model_copy(update={"start": s, "end": e, "text": text[s:e]})
+
+    return result.model_copy(update={
+        "detections": [det(d) for d in result.detections],
+        "suppressed": [x.model_copy(update={"detection": det(x.detection)}) for x in result.suppressed],
+        "signals": [s.model_copy(update=dict(zip(("start", "end"), span(s.start, s.end)))) for s in result.signals],
+    })
 
 
 class DetectorConfig(BaseModel):
@@ -127,6 +265,13 @@ class Detector:
                 pass  # scan() reports it
 
     def scan(self, text: str, language: str | None = None) -> ScanResult:
+        view, origin = detection_view(text)
+        if origin is None:
+            return self._scan(text, language)
+        # Detection runs on the cleaned view; every span is mapped back to the original text.
+        return _map_back(self._scan(view, language), text, origin)
+
+    def _scan(self, text: str, language: str | None = None) -> ScanResult:
         lang = language or detect_language(text)
         warnings: list[str] = []
         candidates: list[Detection] = []
@@ -268,6 +413,16 @@ def propagate_mentions(text: str, accepted: list[Detection]) -> list[Detection]:
     for d in persons:  # single-token anchors such as "Herr Mustermann"
         if " " not in d.text and _surname(d.text) and len(surname_owners.get(d.text, ())) <= 1:
             targets.setdefault(d.text, 0.7)
+    # The first name of exactly one full name ("Claudia Bergmann ... Claudia möchte").
+    first_owners: dict[str, set[str]] = defaultdict(set)
+    for name in full_names:
+        tokens = name.split(" ")
+        if (len(tokens) > 1 and _FIRST_NAME.fullmatch(tokens[0]) and tokens[0] not in NAME_STOPWORDS
+                and _surname(name) is not None):
+            first_owners[tokens[0]].add(name)
+    for first, owners in first_owners.items():
+        if len(owners) == 1 and first not in surname_owners:
+            targets.setdefault(first, 0.6)
     for value, confidence in targets.items():
         attrs = {"role": roles[value]} if value in roles else {}
         # Also the spelling used in a rubrum or signature block ("MAX MUSTERMANN").
@@ -275,12 +430,23 @@ def propagate_mentions(text: str, accepted: list[Detection]) -> list[Detection]:
         variants = [value]
         if (upper := value.upper()) != value and upper.split()[0] in text:
             variants.append(upper)
+        single = " " not in value
         for variant in variants:
             pattern = INNER_WS.join(re.escape(token) for token in variant.split())
-            for m in re.finditer(rf"(?<![\w-]){pattern}(?![\w-])", text):
+            # Genitive and possessive belong to the name: "Brenningers Aussage", "Müller's Anwalt".
+            for m in re.finditer(rf"(?<![\w-]){pattern}(?:s|['’]s?)?(?![\w-])", text):
+                # After an article a single word is the noun, not the person: "nach dem Sommer", "der Richter am
+                # Amtsgericht" next to a "Frau Sommer" or "Herr Richter".
+                if single and _ARTICLE_BEFORE.search(text, max(0, m.start() - 8), m.start()):
+                    continue
                 out.append(make_detection(E.PERSON, Category.PERSONAL_DATA, m.start(), m.end(), m.group(0),
                                           confidence, "person_propagation", attributes=attrs))
     return out
+
+
+_FIRST_NAME = re.compile(r"[A-ZÄÖÜ][a-zäöüßéèáàçğşı]{2,}(?:-[A-ZÄÖÜ][a-zäöüß]+)?")
+_ARTICLE_BEFORE = re.compile(r"(?<![\w-])(?i:der|die|das|dem|den|des|ein|eine|einem|einen|eines|einer|im|am|vom|zum|zur|"
+                             r"beim|ins|kein|keine|jeder|jede|jedes|dieser|diese|dieses)\s+\Z")
 
 
 def _squash(text: str) -> str:

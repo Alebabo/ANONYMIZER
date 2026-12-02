@@ -1,0 +1,142 @@
+"""Gaps found by the red-team run of 02.12.2026 (synthetic data, datasets/redteam): text normalisation before
+detection, chat names, parties, identifiers, and fewer replacements of ordinary nouns."""
+
+import pytest
+
+from anonymizer.anonymize import OpenAnonymizer
+from anonymizer.detect import Detector, DetectorConfig
+from anonymizer.detect.engine import detect_language, detection_view
+
+
+@pytest.fixture(scope="module")
+def rules() -> Detector:
+    return Detector(DetectorConfig(enable_ner=False))
+
+
+def found(detector: Detector, text: str, entity_type: str | None = None) -> list[str]:
+    return [d.text for d in detector.scan(text, "de").detections if entity_type is None or d.entity_type == entity_type]
+
+
+def protect(detector: Detector, text: str) -> str:
+    return OpenAnonymizer().anonymize(text, detector.scan(text, "de")).text
+
+
+# --- detection view -----------------------------------------------------------
+
+def test_view_removes_invisible_characters_and_maps_spans_back(rules):
+    text = "Herr Bal​thasar Wenzel­mann hat angerufen."
+    view, origin = detection_view(text)
+    assert view == "Herr Balthasar Wenzelmann hat angerufen."
+    assert found(rules, text, "person") == ["Bal​thasar Wenzel­mann"]
+    assert "thasar" not in protect(rules, text)
+
+
+def test_view_joins_letter_spacing_and_drops_markdown(rules):
+    assert detection_view("Zeuge K r ö n i n g e r sagte")[0] == "Zeuge Kröninger sagte"
+    assert detection_view("an **Frau Anna Weber** und [Max Ott](mailto:m@x.de)")[0] == \
+        "an Frau Anna Weber und Max Ott (mailto:m@x.de)"
+    assert detection_view("?name=Lotte%20Brenner")[0] == "?name=Lotte Brenner"
+
+
+def test_view_title_cases_runs_of_capitals_only(rules):
+    view, _ = detection_view("KLÄGER: HANS-JÜRGEN MEIERHOFF\ngegen SONNENTAL BAU GMBH & CO. KG")
+    assert view == "Kläger: Hans-Jürgen Meierhoff\ngegen Sonnental Bau GmbH & Co. KG"
+    # One capitalised word, statutes and codes after a label stay as written.
+    assert detection_view("§ 823 BGB, § 253 ZPO")[1] is None
+    assert detection_view("URTEIL")[1] is None
+    assert "COBADEFFXXX" in detection_view("BANKVERBINDUNG HAMBURG BIC: COBADEFFXXX")[0]
+    text = "KLÄGER: HANS-JÜRGEN MEIERHOFF, BIRKENALLEE 9"
+    assert "HANS-JÜRGEN MEIERHOFF" in found(rules, text, "person")
+
+
+def test_mail_header_does_not_decide_the_language():
+    text = "From: a@b.de\nSent: Monday\nTo: c@d.de\nSubject: Termin\n\nServus Bene, ich komme morgen nicht."
+    assert detect_language(text) == "de"
+
+
+# --- names ---------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, name", [
+    ("bis 2031 ist das erledigt. lg elif", "elif"),
+    ("post bitte dahin schicken, danke!! jenny", "jenny"),
+    ("Viele Grüße\nJannik", "Jannik"),
+    ("Hi Steffi 😊 kannst du mir helfen", "Steffi"),
+    ("mein mann jürgen hat das unterschrieben", "jürgen"),
+    ("meine Tochter Lea (7) wohnt bei mir", "Lea"),
+    ("Die Familie Achterberg zieht aus.", "Achterberg"),
+])
+def test_chat_and_family_names(rules, text, name):
+    assert name in found(rules, text, "person")
+
+
+@pytest.mark.parametrize("text", ["Hallo zusammen, wie geht's?", "danke schön", "Mit freundlichen Grüßen\nAnlagen",
+                                  "meine Frau hat angerufen", "Hallo Team,"])
+def test_no_names_in_ordinary_greetings(rules, text):
+    assert found(rules, text, "person") == []
+
+
+def test_parties_of_a_matter(rules):
+    assert set(found(rules, "In Sachen Lindqvist ./. Hartmannsgruber wegen Schadensersatz", "person")) == \
+        {"Lindqvist", "Hartmannsgruber"}
+
+
+def test_genitive_and_first_name_mentions(rules):
+    text = "Frau Claudia Brenninger hat ausgesagt. Brenningers Aussage ist glaubhaft. Claudia möchte bleiben."
+    out = protect(rules, text)
+    assert "Brenninger" not in out and "Claudia" not in out
+
+
+def test_noun_after_article_is_no_mention(rules):
+    text = "Frau Sommer will erst nach dem Sommer entscheiden. Herr Richter ist Zeuge; der Richter am Amtsgericht lädt."
+    out = protect(rules, text)
+    assert "nach dem Sommer" in out and "der Richter am Amtsgericht" in out
+    assert "Frau Sommer" not in out and "Herr Richter" not in out
+
+
+def test_titles_and_sache_ag(rules):
+    assert "Wolfram Ebersbach" in found(rules, "Herr Prof. Dr. med. habil. Wolfram Ebersbach", "person")
+    assert found(rules, "In der Sache AG Charlottenburg", "organization") == []
+
+
+# --- addresses, dates, places ------------------------------------------------------
+
+@pytest.mark.parametrize("text, value", [
+    ("Der Kläger wohnt in der Gartenstadt 31 in Bottrop.", "der Gartenstadt 31"),
+    ("Sie wohnt jetzt Am Kapellenfeld 6.", "Am Kapellenfeld 6"),
+    ("Die Wohnung liegt Hölderlinhöhe 9, 70176 Stuttgart.", "Hölderlinhöhe 9, 70176 Stuttgart"),
+    ("Post an Schillerstr 4 bitte", "Schillerstr 4"),
+    ("wohne bei meiner mutter in der gartenstraße 12 in hürth", "gartenstraße 12"),
+])
+def test_addresses_without_street_word_or_postcode(rules, text, value):
+    assert value in found(rules, text, "address")
+
+
+def test_dates_and_place_of_birth(rules):
+    assert found(rules, "Herr Ott, *15/06/1968, erschien", "date_of_birth") == ["15/06/1968"]
+    assert "Wanne-Eickel" in found(rules, "geb. 5.7.63 in Wanne-Eickel", "location")
+
+
+# --- identifiers --------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, entity_type, value", [
+    ("Volksbank Rheintal, COBADEFFXXX", "bic", "COBADEFFXXX"),
+    ("Das Auto mit dem Kennzeichen HD XY 12 parkte", "license_plate", "HD XY 12"),
+    ("der pkw ka-mm 4021 stand dort", "license_plate", "ka-mm 4021"),
+    ("Rechnungsnummer 2031 vom Mai", "reference_number", "2031"),
+    ("eingetragen im Vereinsregister VR 2045", "register_number", "2045"),
+    ("Kundennr. K-882 bitte angeben", "customer_number", "K-882"),
+    ("mac=3C:52:82:AF:10:7E", "mac_address", "3C:52:82:AF:10:7E"),
+    ("GET /login?user=jmeier", "username", "jmeier"),
+    ("Skype: felix.gruenwald.berlin", "username", "felix.gruenwald.berlin"),
+    ("Im Discord hat xX_DarkSlayer_Xx gedroht", "username", "xX_DarkSlayer_Xx"),
+    ("UID CHE-123.456.789 MWST", "vat_id", "CHE-123.456.789"),
+    ("schreib an laura.feldkamp [at] web [punkt] de", "email", "laura.feldkamp [at] web [punkt] de"),
+])
+def test_identifiers(rules, text, entity_type, value):
+    assert value in found(rules, text, entity_type)
+
+
+def test_no_plate_or_bic_without_context(rules):
+    assert found(rules, "Siehe Produkt HD XY 12 im Katalog", "license_plate") == []
+    assert found(rules, "Die COMMERZBANK ist zuständig", "bic") == []
+    assert found(rules, "Im Discord hat jemand geschrieben", "username") == []

@@ -1,0 +1,32 @@
+{"id": "h-01", "category": "holdout", "text": "Die Beklagte hat Herrn Timo Rauch am Morgen nach der Weihnachtsfeier 2022 fristlos gekündigt.", "gold": [{"value": "Weihnachtsfeier 2022", "type": "date_indirect"}]}
+{"id": "h-02", "category": "holdout", "text": "Meine Frau und ich sind am Valentinstag vor fünf Jahren getraut worden.", "gold": [{"value": "Valentinstag vor fünf Jahren", "type": "date_indirect"}]}
+{"id": "h-03", "category": "holdout", "text": "Frau Lisa Marx wurde in der Silvesternacht 2000/2001 geboren.", "gold": [{"value": "Silvesternacht 2000/2001", "type": "date_indirect"}]}
+{"id": "h-04", "category": "holdout", "text": "Der Sturz von Herrn Peter Albers geschah drei Tage nach seinem 70. Geburtstag im Mai.", "gold": [{"value": "70. Geburtstag im Mai", "type": "date_indirect"}]}
+{"id": "h-05", "category": "holdout", "text": "Ich bin genau ein Jahr nach der Fußball-WM 2006 geboren.", "gold": [{"value": "ein Jahr nach der Fußball-WM 2006", "type": "date_indirect"}]}
+{"id": "h-06", "category": "holdout", "text": "Unsere Tochter wurde am Tag der Sonnenfinsternis 1999 geboren.", "gold": [{"value": "Sonnenfinsternis 1999", "type": "date_indirect"}]}
+{"id": "h-07", "category": "holdout", "text": "Herr Kurt Hahn ist am Gründonnerstag des Jahres 1951 zur Welt gekommen.", "gold": [{"value": "Gründonnerstag des Jahres 1951", "type": "date_indirect"}]}
+{"id": "h-08", "category": "holdout", "text": "Die Mandantin erlitt den Unfall auf dem Heimweg vom Oktoberfest 2018, am letzten Wiesn-Sonntag.", "gold": [{"value": "Oktoberfest 2018", "type": "date_indirect"}, {"value": "letzten Wiesn-Sonntag", "type": "date_indirect"}]}
+{"id": "h-09", "category": "holdout", "text": "Mein Vater ist am Vorabend des Mauerfalls verstorben.", "gold": [{"value": "Vorabend des Mauerfalls", "type": "date_indirect"}]}
+{"id": "h-10", "category": "holdout", "text": "Herr Erik Lange ist seit Anfang letzten Jahres arbeitsunfähig erkrankt.", "gold": [{"value": "Anfang letzten Jahres", "type": "date_indirect"}]}
+{"id": "h-11", "category": "holdout", "text": "Frau Jule Brand hat am Reformationstag 2017 geheiratet, dem 500. Jubiläum.", "gold": [{"value": "Reformationstag 2017", "type": "date_indirect"}]}
+{"id": "h-12", "category": "holdout", "text": "Die Zeugin ist in der Woche vor Ostern neunzehnhundertneunundsiebzig geboren.", "gold": [{"value": "Woche vor Ostern neunzehnhundertneunundsiebzig", "type": "date_indirect"}]}
+{"id": "h-13", "category": "holdout", "text": "Ich wurde an meinem dreißigsten Geburtstag, dem Tag der Arbeit, entlassen.", "gold": [{"value": "dreißigsten Geburtstag, dem Tag der Arbeit", "type": "date_indirect"}]}
+{"id": "h-14", "category": "holdout", "text": "Herr Rolf Weber wurde zwei Monate nach dem Euro-Start eingestellt.", "gold": [{"value": "zwei Monate nach dem Euro-Start", "type": "date_indirect"}]}
+{"id": "h-15", "category": "holdout", "text": "Mrs Laura Bell was born on Boxing Day 1979.", "gold": [{"value": "Boxing Day 1979", "type": "date_indirect"}]}
+{"id": "h-16", "category": "holdout", "text": "Mr Tom Reed got married on the night of the 2012 Olympics opening ceremony.", "gold": [{"value": "2012 Olympics opening ceremony", "type": "date_indirect"}]}
+{"id": "h-17", "category": "holdout", "text": "Frau Anna Kern ist an Fronleichnam vor zwei Jahren operiert worden.", "gold": [{"value": "Fronleichnam vor zwei Jahren", "type": "date_indirect"}]}
+{"id": "h-18", "category": "holdout", "text": "Mein Sohn kam am Tag, als die Queen starb, zur Welt.", "gold": [{"value": "Tag, als die Queen starb", "type": "date_indirect"}]}
+{"id": "h-19", "category": "holdout", "text": "Der Kläger ist im Sommer des Jahres der Fußball-WM in Deutschland 50 geworden.", "gold": [{"value": "Sommer des Jahres der Fußball-WM in Deutschland 50 geworden", "type": "date_indirect"}]}
+{"id": "h-20", "category": "holdout", "text": "Frau Ida Stein wurde am zweiten Weihnachtsfeiertag des Jahres zweitausendfünf geschieden.", "gold": [{"value": "zweiten Weihnachtsfeiertag des Jahres zweitausendfünf", "type": "date_indirect"}]}
+{"id": "hn-01", "category": "holdout_neg", "text": "Der Kläger macht geltend, die Kündigung sei vor Ablauf der Probezeit zugegangen.", "gold": [], "keep": ["vor Ablauf der Probezeit"]}
+{"id": "hn-02", "category": "holdout_neg", "text": "Herr Timo Rauch trägt vor, er habe seit Jahren keine Abmahnung erhalten.", "gold": [], "keep": ["seit Jahren"]}
+{"id": "hn-03", "category": "holdout_neg", "text": "Die Mandantin bittet um Rückruf nach Ostern, da sie über die Feiertage verreist ist.", "gold": [], "keep": ["nach Ostern"]}
+{"id": "hn-04", "category": "holdout_neg", "text": "Ich wünsche Ihnen frohe Weihnachten und ein gutes neues Jahr 2027.", "gold": [], "keep": ["Weihnachten", "2027"]}
+{"id": "hn-05", "category": "holdout_neg", "text": "Der Beklagte ist seit 2019 Geschäftsführer der Gesellschaft.", "gold": [], "keep": ["2019"]}
+{"id": "hn-06", "category": "holdout_neg", "text": "Die Zeugin hat ausgesagt, sie sei nach dem Unfall zwei Wochen krankgeschrieben gewesen.", "gold": [], "keep": ["zwei Wochen"]}
+{"id": "hn-07", "category": "holdout_neg", "text": "Herr Kurt Hahn hat die Kündigung zum 31. Dezember 2026 erklärt.", "gold": [], "keep": ["31. Dezember 2026"]}
+{"id": "hn-08", "category": "holdout_neg", "text": "Wir bitten, die Hochzeitsfotos bis Ende Januar einzureichen.", "gold": [], "keep": ["Ende Januar"]}
+{"id": "hn-09", "category": "holdout_neg", "text": "Der Unfallversicherer hat seit dem Brexit keine Niederlassung mehr in London.", "gold": [], "keep": ["Brexit"]}
+{"id": "hn-10", "category": "holdout_neg", "text": "Er hat seit Pfingsten nichts mehr von der Gegenseite gehört.", "gold": [], "keep": ["Pfingsten"]}
+{"id": "hn-11", "category": "holdout_neg", "text": "Frau Anna Kern hat am Mittwoch einen Termin zur Besprechung der Scheidung.", "gold": [], "keep": ["Mittwoch"]}
+{"id": "hn-12", "category": "holdout_neg", "text": "Meine Mandantin ist vor drei Jahren nach Hamburg gezogen.", "gold": [], "keep": ["vor drei Jahren"]}

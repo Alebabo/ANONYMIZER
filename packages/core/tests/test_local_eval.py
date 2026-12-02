@@ -18,7 +18,7 @@ _spec.loader.exec_module(le)
 TEXT = """Rechtsanwältin Dr. Erika Musterfrau
 Hauptstraße 12, 10115 Berlin
 
-In Sachen Hans Beispielmann ./. Kraftwerk Nord GmbH, Az.: 12 C 345/24
+In Sachen Hans Beispielmann gegen Kraftwerk Nord GmbH, Az.: 12 C 345/24
 Der Kläger ist erreichbar unter hans.beispielmann@example.org oder 0221 1234567.
 Vgl. BGH, Urteil vom 12.05.2021 - VI ZR 12/20; § 433 Abs. 2 BGB. Zahlung von 4.500,00 EUR.
 """

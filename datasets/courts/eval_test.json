@@ -1,7 +1,7 @@
 {
   "split": "test",
   "docs": 56,
-  "seconds": 31.0,
+  "seconds": 22.3,
   "recall": {
     "ADDR": {
       "found": 3,
@@ -34,10 +34,10 @@
       "rate": 1.0
     },
     "PER": {
-      "found": 814,
+      "found": 815,
       "total": 818,
-      "rate": 0.995
+      "rate": 0.996
     }
   },
-  "recall_all": 0.995
+  "recall_all": 0.997
 }

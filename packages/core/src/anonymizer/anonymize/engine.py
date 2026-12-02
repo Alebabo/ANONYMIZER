@@ -65,6 +65,10 @@ ROLE_LABELS_EN = {k: k.replace("_", " ") for k in ROLE_LABELS_DE}
 PLACEHOLDER_RE = re.compile(r"\b(?:[A-Z]+(?:_[A-Z]+)*_\d{3,}|TKN_[0-9a-f]{12})\b")
 
 
+_ARTICLE_BEFORE = re.compile(r"(?<![\w-])(?i:der|die|das|dem|den|des|ein|eine|einem|einen|eines|einer|im|am|vom|zum|zur|"
+                             r"beim|ins|kein|keine)\s+\Z")
+
+
 class LeakError(RuntimeError):
     pass
 
@@ -210,6 +214,9 @@ class OpenAnonymizer:
                 i = bisect_right(covered, span)
                 if (i and covered[i - 1][1] > span[0]) or (i < len(covered) and covered[i][0] < span[1]):
                     continue
+                # "Herr Richter" does not make "der Richter am Amtsgericht" a name.
+                if len(tokens) == 1 and _ARTICLE_BEFORE.search(text, max(0, span[0] - 8), span[0]):
+                    continue
                 covered.insert(i, span)
                 det = make_detection(d.entity_type, d.category, span[0], span[1], m.group(0), d.confidence, "sweep",
                                      attributes={**d.attributes, "swept_from": d.id})
@@ -283,8 +290,10 @@ class OpenAnonymizer:
             if value not in verdict:
                 # Substring test first: it is far cheaper than the regex and
                 # almost always negative.
-                verdict[value] = (len(value) >= 3 and value in folded
-                                  and re.search(rf"(?<!\w){re.escape(value)}(?!\w)", folded) is not None)
+                single = " " not in value
+                verdict[value] = len(value) >= 3 and value in folded and any(
+                    not (single and _ARTICLE_BEFORE.search(folded, max(0, m.start() - 8), m.start()))
+                    for m in re.finditer(rf"(?<!\w){re.escape(value)}(?!\w)", folded))
             if verdict[value]:
                 leaks.append(d.id)
         return leaks

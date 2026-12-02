@@ -42,6 +42,8 @@ _LEADING_HONORIFIC = re.compile(r"^(?:(?:Herrn?|Frau|Hr\.|Fr\.|Mr\.|Mrs\.|Ms\.|D
 _EDGE = " ,.;:()\"'‚‘’„“”»«"
 # Account models of the bank: a one-word "Max" or "Smart" is the product, not a person.
 _PRODUCT_WORDS = {"Max", "Smart", "Plus", "Basic", "Pro"}
+# Field labels in forms and mails ("Schaden-Nr.", "FS-Nr", "Passnr", "UID-Nr.", "Kto.").
+_FIELD_LABEL = re.compile(r"[\w-]*(?:-?[Nn]r\.?|nummer)|Kto\.?")
 # JSON, markup or escapes inside a span: serialised data, never a name ("angezeigt.\",\"links\":[").
 # Bullets join list items ("Kongo⦁ Laos⦁") into one span that is never a single name.
 _CODE_CHARS = re.compile(r'["{}\[\]\\<>=|_•⦁·▪●◦]')
@@ -156,7 +158,7 @@ def clean_entity(text: str, start: int, entity_type: str, stopwords: set[str],
     stripped = text.lstrip(_EDGE)
     start += len(text) - len(stripped)
     text = stripped.rstrip(_EDGE)
-    if text in _PRODUCT_WORDS:
+    if text in _PRODUCT_WORDS or _FIELD_LABEL.fullmatch(text):
         return None
     tokens = text.split(" ")
     while len(tokens) > 1 and tokens[0] in stopwords and not (  # "Akte Mustermann" -> "Mustermann"

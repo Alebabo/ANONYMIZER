@@ -1,13 +1,13 @@
 {
   "gretel": {
     "docs": 453,
-    "seconds": 14.0,
-    "masked_recall": 0.834,
+    "seconds": 8.2,
+    "masked_recall": 0.835,
     "sensitive_recall": 0.867,
     "sensitive_found": 741,
     "sensitive_total": 855,
     "skipped_docs": 71,
-    "masked_precision_lower_bound": 0.326,
+    "masked_precision_lower_bound": 0.324,
     "labels": {
       "name": {
         "total": 418,
@@ -16,8 +16,8 @@
       },
       "company": {
         "total": 344,
-        "masked": 0.767,
-        "typed": 0.727
+        "masked": 0.77,
+        "typed": 0.718
       },
       "street_address": {
         "total": 206,
@@ -158,23 +158,23 @@
   },
   "syntriq": {
     "docs": 687,
-    "seconds": 38.7,
-    "masked_recall": 0.986,
-    "sensitive_recall": 0.985,
-    "sensitive_found": 7875,
+    "seconds": 26.8,
+    "masked_recall": 0.99,
+    "sensitive_recall": 0.99,
+    "sensitive_found": 7912,
     "sensitive_total": 7991,
     "skipped_docs": 1,
-    "masked_precision_lower_bound": 0.536,
+    "masked_precision_lower_bound": 0.537,
     "labels": {
       "PERSON": {
         "total": 2955,
-        "masked": 0.976,
-        "typed": 0.973
+        "masked": 0.985,
+        "typed": 0.982
       },
       "ADDRESS": {
         "total": 1062,
         "masked": 0.999,
-        "typed": 0.99
+        "typed": 0.991
       },
       "EMAIL_ADDRESS": {
         "total": 960,
@@ -188,8 +188,8 @@
       },
       "CUSTOMER_ID": {
         "total": 469,
-        "masked": 0.951,
-        "typed": 0.42
+        "masked": 0.953,
+        "typed": 0.448
       },
       "DATE_OF_BIRTH": {
         "total": 448,
@@ -213,7 +213,7 @@
       },
       "DE_ID_CARD": {
         "total": 109,
-        "masked": 0.908,
+        "masked": 0.936,
         "typed": null
       },
       "CREDIT_CARD": {
@@ -223,7 +223,7 @@
       },
       "DE_KFZ": {
         "total": 97,
-        "masked": 0.938,
+        "masked": 1.0,
         "typed": null
       },
       "DE_HEALTH_INSURANCE": {
@@ -234,7 +234,7 @@
       "DE_TAX_NUMBER": {
         "total": 76,
         "masked": 1.0,
-        "typed": 0.658
+        "typed": 0.671
       },
       "DE_FUEHRERSCHEIN": {
         "total": 66,
@@ -243,7 +243,7 @@
       },
       "DE_PASSPORT": {
         "total": 61,
-        "masked": 0.934,
+        "masked": 0.951,
         "typed": null
       },
       "DE_LANR": {
@@ -265,7 +265,7 @@
   },
   "easyoctopus": {
     "docs": 176,
-    "seconds": 1.1,
+    "seconds": 0.9,
     "masked_recall": 0.98,
     "sensitive_recall": 0.978,
     "sensitive_found": 219,
@@ -346,7 +346,7 @@
       "BIC": {
         "total": 16,
         "masked": 1.0,
-        "typed": 0.5
+        "typed": 1.0
       }
     }
   }

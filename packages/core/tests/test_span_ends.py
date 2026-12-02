@@ -144,7 +144,7 @@ def test_same_person_one_ref():
 
 
 @pytest.mark.parametrize("text, value", [
-    ("Schaden-Nr. KH-2026-0447812-03, weiter", "2026-0447812-03"),
+    ("Referenz KH-2026-0447812-03, weiter", "2026-0447812-03"),
     ("BSNR 98-765432-1.", "98-765432-1"),
     ("Tgb.-Nr. 2611-004471/26.", "2611-004471/26"),
     ("Flurstück 403/17.", "403/17"),

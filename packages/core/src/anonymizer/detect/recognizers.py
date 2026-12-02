@@ -144,7 +144,7 @@ TAX_NUMBER = RegexRecognizer(
 
 VAT_ID = RegexRecognizer(
     "vat_id", E.VAT_ID,
-    [Pattern(r"\b(?:DE ?\d{9}|DE ?\d{3}(?: \d{3}){2}|ATU ?\d{8}|FR[A-Z0-9]{2}\d{9}|NL\d{9}B\d{2})\b", 0.85)],
+    [Pattern(r"\b(?:DE ?\d{9}|DE ?\d{3}(?: \d{3}){2}|ATU ?\d{8}|FR[A-Z0-9]{2}\d{9}|NL\d{9}B\d{2}|CHE[- ]?\d{3}\.\d{3}\.\d{3})\b", 0.85)],
     context_words=[r"ust-?id(?:nr)?\.?", r"umsatzsteuer", r"vat"],
 )
 
@@ -172,7 +172,7 @@ US_SSN = RegexRecognizer(
 # --------------------------------------------------------------------------
 
 _CAP = r"[A-ZÄÖÜ][a-zäöüß]+"
-_STREET_SUFFIX = r"(?:straße|strasse|str\.|weg|platz|allee|gasse|ring|damm|ufer|chaussee|steig|pfad|markt|hof)"
+_STREET_SUFFIX = r"(?:straße|strasse|str\.?|weg|platz|allee|gasse|ring|damm|ufer|chaussee|steig|stieg|pfad|markt|hof|höhe|halde|kamp)"
 _STREET_WORD = r"(?:Straße|Strasse|Str\.|Weg|Platz|Allee|Gasse|Ring|Damm|Ufer|Chaussee)"
 # Capitalised function words that start the next sentence, never part of a city name or a file number.
 _SENTENCE_START = (r"(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einer|Es|Er|Sie|Wir|Ich|In|Im|Am|An|Auf|Aus|Bei|Mit|Nach|"
@@ -190,8 +190,16 @@ ADDRESS = RegexRecognizer(
             # Streets named after people are hyphenated throughout ("Elzbieta-Rogge-Straße 329").
             rf"(?<![\w-])(?:{_CAP}(?:-{_CAP})*{_STREET_SUFFIX}|{_CAP}(?:-{_CAP})+-{_STREET_WORD}"
             rf"|{_CAP}(?:\s{_CAP})?\s{_STREET_WORD})"
-            rf"\s\d{{1,4}}\s?[a-z]?(?:,?\s+\d{{5}}[ \t]+{_DE_CITY})?(?!\w)",
+            rf"\s\d{{1,4}}\s?[a-z]?(?:/\d{{1,3}})?(?:,?\s+\d{{5}}[ \t]+{_DE_CITY})?(?!\w)",
             0.85,
+        ),
+        Pattern(
+            # With a preposition but without postcode, after a cue for a home ("wohnt jetzt Am Kapellenfeld 6").
+            rf"(?<![\w-])(?i:wohn\w{{0,6}}|lebt|leben|zieht|gezogen|anschrift|adresse|lage)[ ]?:?[ ]"
+            rf"(?:(?i:jetzt|nun|seit \w+)[ ])?(?:in[ ](?=der |den ))?"
+            rf"(?P<v>(?i:am|an der|an den|im|in der|in den|der|den|auf der|auf dem|zum|zur|hinter der|hinter dem|"
+            rf"unter den|vor dem)\s{_CAP}(?:[ -]{_CAP})?\s\d{{1,4}}\s?[a-z]?(?:/\d{{1,3}})?)(?!\w)",
+            0.75, group="v",
         ),
         Pattern(
             # Streets without a street word, named with a preposition ("Am Wall 112", "An der Alster 5",
@@ -224,7 +232,7 @@ _MONTH_NAMES = (
     r"|Jan|Feb|Mär|Mar|Apr|Jun|Jul|Aug|Sept?|Okt|Oct|Nov|Dez|Dec)\.?"
 )
 _DOB_LABEL = re.compile(
-    r"(?:geb\.|geboren(?:\s+am)?|geburtsdatum|geburtstag|born(?:\s+on)?|date of birth|d\.?o\.?b\.?)\s*[:,]?\s*$",
+    r"(?:geb\.|geboren(?:\s+am)?|geburtsdatum|geburtstag|born(?:\s+on)?|date of birth|d\.?o\.?b\.?|(?<![\w*])\*)\s*[:,]?\s*$",
     I,
 )
 
@@ -244,6 +252,8 @@ class DateRecognizer:
         re.compile(rf"(?<!\d)(?P<d>\d{{1,2}})\.?\s(?P<mn>{_MONTH_NAMES})\s(?P<y>\d{{4}})(?!\d)"),
         re.compile(rf"\b(?P<mn>{_MONTH_NAMES})\s(?P<d>\d{{1,2}})(?:st|nd|rd|th)?,\s(?P<y>\d{{4}})(?!\d)"),
         re.compile(r"(?<![\d/])(?P<m>\d{1,2})/(?P<d>\d{1,2})/(?P<y>\d{4})(?![\d/])"),
+        # German order with slashes ("15/06/1968"); "05/06/1968" fits both patterns with the same span.
+        re.compile(r"(?<![\d/])(?P<d>\d{1,2})/(?P<m>\d{1,2})/(?P<y>\d{4})(?![\d/])"),
         # Without a year: "Entlassung: 03.11.", "am 2.3.", "20. Oktober", "14. mai". Not at the start of a line
         # ("2.3. Ergebnisse" is a heading) and not after a reference word ("Nr. 3.2.", "Ziff. 1.4.", "Version 4.2.").
         re.compile(r"(?<![\d.§/])(?<!^)(?<!\n)(?<![Nn]r\. )(?<!Ziff\. )(?<!Rn\. )(?<!Tz\. )(?<!Version )"
@@ -367,7 +377,7 @@ COURT = RegexRecognizer(
                 r"ArbG|StGH|LVerfG)\b(?!-)", 0.8),
         Pattern(r"\bTruppendienstgericht(?:e?s)?(?:\s(?:Nord|Süd))?\b", 0.85),
         Pattern(rf"\b(?:{_COURT_LONG})(?:\s{_DE_CITY})?", 0.9),
-        Pattern(rf"\b(?:(?:Bay|Sächs|Hess|Nds|Thür|Bbg)?(?:AG|LG|OLG|VG|OVG|VGH|VerfGH|ArbG|LAG|SG|LSG|FG))\s{_DE_CITY}", 0.75),
+        Pattern(rf"\b(?:(?:Bay|Sächs|Hess|Nds|Thür|Bbg)?(?:AG|LG|OLG|VG|OVG|VGH|VerfGH|ArbG|LAG|SG|LSG|FG))[ \t]{_DE_CITY}", 0.75),
         Pattern(r"\b(?:Supreme Court|Court of Appeals?|High Court|Crown Court|County Court|"
                 r"(?:United States )?District Court)(?:\sfor the\s[A-Z][a-z]+(?:\s(?:of\s(?:the\s)?)?[A-Z][a-z]+){0,4})?", 0.85),
     ],
@@ -515,7 +525,8 @@ def _strip_leading_noise(text: str, start: int, end: int) -> tuple[int, list[str
 # "Mahnbescheid AG Coburg", "Urteil AG München": "AG" is the local court, not a stock corporation.
 _COURT_AG = re.compile(r"[  ][A-ZÄÖÜ][a-zäöüß]")
 _BEFORE_COURT_AG = {"Mahnbescheid", "Vollstreckungsbescheid", "Urteil", "Beschluss", "Verfügung", "Vorinstanz",
-                    "Klage", "Antrag", "Verfahren", "Az", "Aktenzeichen", "Ladung", "Termin", "Protokoll"}
+                    "Klage", "Antrag", "Verfahren", "Az", "Aktenzeichen", "Ladung", "Termin", "Protokoll", "Sache",
+                    "Sachen", "Rechtssache", "Rechtsstreit", "Streitsache"}
 
 
 def _trim_org(text: str, start: int, end: int) -> tuple[int, int] | None:
@@ -600,7 +611,8 @@ _NAME = rf"[{_UPPER}](?:['’][{_UPPER}])?[{_LOWER}]+(?:-[{_UPPER}][{_LOWER}]+)?
 _PARTICLE = r"(?:von der|van der|von|van|de la|de|zu|del)"
 # Name words on one line: "Dr. Vogt\nRichterin am Amtsgericht" is no name "Vogt Richterin".
 _FULL_NAME = rf"{_NAME}(?:[  ](?:{_PARTICLE}[  ])?{_NAME}){{0,2}}"
-_TITLES = r"(?:(?:Dr\.|Prof\.|Dipl\.-[A-Za-z]+\.?|med\.|jur\.|rer\.\s?nat\.)\s)*"
+_TITLES = (r"(?:(?:Dr\.|Prof\.|Dipl\.-[A-Za-z]+\.?|med\.|dent\.|jur\.|phil\.|rer\.\s?nat\.|habil\.|h\.\s?c\.|mult\.)"
+           r"\s)*")
 
 ROLE_TERMS: dict[str, str] = {
     r"Mandant(?:in|en)?": "client",
@@ -681,7 +693,7 @@ class PersonRecognizer:
     languages: frozenset[str] = frozenset()
     _pattern = re.compile(
         # A comma at the end of a line ends the role: "als Vorsitzende,\nJustizsekretärin Wagner".
-        rf"(?<![\w-])(?P<trigger>{_HONORIFICS}|{_ROLE_ALT})(?:[^\S\n]?,[^\S\n]?|\s)(?:(?:{_HONORIFICS})\s)?{_TITLES}(?P<name>{_FULL_NAME})"
+        rf"(?<![\w-])(?P<trigger>{_HONORIFICS}|Familie|Eheleute|namens|{_ROLE_ALT})(?:[^\S\n]?[,:][^\S\n]?|\s)(?:(?:{_HONORIFICS})\s)?{_TITLES}(?P<name>{_FULL_NAME})"
     )
     _role_before = re.compile(rf"(?<![\w-])(?P<role>{_ROLE_ALT})(?![\w-])[^.\n;]{{0,25}}$")
     _role_after = re.compile(rf"^\s?(?:\(|,\s?(?:die|der|the|our|unsere?r?)?\s?)(?P<role>{_ROLE_ALT})(?![\w-])")
@@ -819,7 +831,16 @@ LABELLED_IDS = [
     _labelled("customer_number_label", "customer_number",
               r"\b(?:Kunden(?:nummer|-?Nr\.?|kennung|-?ID|konto)|Mitgliedsnummer|Mitglieds-Nr\.?|Personalnummer|"
               r"Versichertennummer|Vertragsnummer|Vertrags-Nr\.?|Policennummer|Kontonummer|Konto-Nr\.?|Mandatsreferenz|"
-              r"Customer (?:ID|No\.?|number)|Client (?:ID|number)|CUSTOMER_ID|kundennummer=)"),
+              r"Customer (?:ID|No\.?|number)|Client (?:ID|number)|CUSTOMER_ID|kundennummer=|(?i:kunden-?nr\.?|kd\.-?nr\.?))"),
+    # Invoices, orders, claims and the firm's own client numbers; with the label even a number like a year
+    # ("Rechnungsnummer 2031") is an identifier.
+    _labelled("reference_number_label", "reference_number",
+              r"\b(?:Rechnungs(?:nummer|-?Nr\.?)|Rechnung|Auftrags(?:nummer|-?Nr\.?)|Bestell(?:nummer|-?Nr\.?)|"
+              r"Schadens?(?:nummer|-?Nr\.?)|Mandanten(?:nummer|-?Nr\.?)|Mandant|Mandats(?:nummer|-?Nr\.?)|"
+              r"Vorgangs-?Nr\.?|Ticket(?:nummer|-?Nr\.?)?|Invoice (?:No\.?|number)|Order (?:No\.?|number))"),
+    # Register numbers: "HRB 12345 B", "VR 2045", "GnR 312".
+    _labelled("register_label", "register_number", r"\b(?:HRB|HRA|VR|GnR|PR|PartR)\b",
+              value=r"(?P<v>\d{1,7}(?:\s[A-Z]{1,2}(?![\w]))?)"),
     # Patients and cases in medical and insurance records ("Fallnummer: P5345664", "Patientenkennung: MRN80839162").
     _labelled("patient_number_label", "patient_number",
               r"\b(?:Fall(?:nummer|-?Nr\.?|zahl)|FALLNUMMER=?|Patienten(?:akten)?(?:nummer|-?Nr\.?|kennung|-?ID|zeichen)|"
@@ -851,7 +872,13 @@ LABELLED_IDS = [
         r"(?P<v>(?=@?[a-z]|[\w@.\-]*[\d._])@?[A-Za-z][\w.\-]{2,39})(?![\w/-])",
         0.85, group="v"), Pattern(
         r"\b(?:Benutzer|Nutzers?|User)(?![a-zäöüß])\s?[:=]?\s?[\"'„‚‘“]?(?P<v>(?=[\w@.\-]*[\d._])@?[A-Za-z][\w.\-]{2,39})(?![\w/-])",
-        0.8, group="v")], validator=v.looks_like_handle, checksum=False),
+        0.8, group="v"),
+        # Messenger and gaming accounts after a colon: "Skype: felix.gruenwald.berlin", "Discord: xX_Dark_Xx".
+        Pattern(r"\b(?:Skype|Discord|Steam(?:-ID)?|Nick(?:name)?|Gamertag|Threema(?:-ID)?|Telegram|Xbox|PSN|Twitch|"
+                r"Snapchat|Signal)\s?[:=]\s?(?P<v>@?[A-Za-z][\w.\-]{2,39})(?![\w/-])", 0.8, group="v"),
+        # Log and URL parameters: "user=jmeier", "uid=tkraus".
+        Pattern(r"(?<![\w-])(?i:user(?:name)?|login|uid|benutzer)=(?P<v>[A-Za-z][\w.\-]{2,39})(?![\w/-])", 0.8, group="v")],
+        validator=v.looks_like_handle, checksum=False),
     _labelled("health_insurance_label", "health_insurance_number",
               r"\b(?:Krankenversichertennummer|Krankenversicherungsnummer|KVNR=?|Versicherten-?Nr\.?|Krankenversicherten-Nr\.?|"
               r"Krankenkassenversichertennummer|KV-?Nr\.?|Versichertenkennung|Versicherungsnummer|Versicherungskennung)"
@@ -1047,7 +1074,11 @@ JSON_FIELDS = JsonFieldRecognizer()
 HANDLE = RegexRecognizer(
     "username_handle", "username",
     [Pattern(r"(?<![\w.@/+-])@(?P<v>[A-Za-z][\w.-]{1,30}[\w])(?![\w@-]|\.[A-Za-z]{2,})", 0.75, group="v"),
-     Pattern(r"(?<![\w@./-])(?P<v>[a-z][a-z0-9]{2,}_[a-z]*\d{2,}[a-z]?)(?![\w@-])", 0.7, group="v")],
+     Pattern(r"(?<![\w@./-])(?P<v>[a-z][a-z0-9]{2,}_[a-z]*\d{2,}[a-z]?)(?![\w@-])", 0.7, group="v"),
+     # Gamertags with two underscores or more and a lower-case letter before a capital ("xX_DarkSlayer_Xx");
+     # field names ("File_Creation_Date", "Standard_Version_ID") capitalise only the start of each part.
+     Pattern(r"(?<![\w@./<\"'-])(?=[A-Za-z0-9_]*[a-z][A-Z])(?P<v>[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,})(?![\w@-])", 0.65,
+             group="v")],
     checksum=False,
 )
 
@@ -1103,6 +1134,158 @@ IP_ADDRESS = RegexRecognizer(
         Pattern(r"(?<![\w:])(?=[0-9a-fA-F:]*[a-fA-F])(?:[0-9a-fA-F]{1,4}:){1,6}:(?:[0-9a-fA-F]{1,4}:){0,5}[0-9a-fA-F]{1,4}(?![\w:])",
                 0.8),
     ],
+    checksum=False,
+)
+
+
+MAC_ADDRESS = RegexRecognizer(
+    "mac_address", "mac_address",
+    [Pattern(r"(?<![\w:-])[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}(?![\w:-])", 0.8)],
+    checksum=False,
+)
+
+# Spelled-out e-mail addresses: "laura.feldkamp [at] web [punkt] de", "max (at) firma (dot) com".
+OBFUSCATED_EMAIL = RegexRecognizer(
+    "email_obfuscated", E.EMAIL,
+    [Pattern(r"(?<![\w.+-])[\w.+-]+\s?[\[(]\s?(?i:at|ät|@)\s?[\])]\s?[\w-]+(?:\s?(?:[\[(]\s?(?i:dot|punkt|\.)\s?[\])]|\.)"
+             r"\s?[\w-]+)+", 0.85)],
+    checksum=False,
+)
+
+_BIC_COUNTRIES = {"DE", "AT", "CH", "LI", "LU", "NL", "BE", "FR", "IT", "ES", "PT", "PL", "CZ", "DK", "SE", "NO", "FI",
+                  "GB", "IE", "GR", "HU", "SK", "SI", "HR", "RO", "BG", "TR", "US"}
+_BANK_CUE = re.compile(r"(?i:bank|sparkasse|iban|konto|überweis|swift|kreditinstitut|zahlungsempfänger|empfänger)")
+
+
+class BicRecognizer:
+    """BICs without a label ("Volksbank Rheintal, COBADEFFXXX"): bank, country and location code, next to a bank word.
+    Capitalised words of the same shape ("COMMERZBANK") are no BIC."""
+
+    name = "bic_context"
+    languages: frozenset[str] = frozenset()
+    _candidate = re.compile(r"(?<![A-Za-z0-9])[A-Z]{4}(?P<cc>[A-Z]{2})[A-Z0-9]{2}(?:[A-Z0-9]{3})?(?![A-Za-z0-9])")
+
+    def analyze(self, text: str, language: str) -> Iterable[Detection]:
+        for m in self._candidate.finditer(text):
+            value = m.group(0)
+            if m.group("cc") not in _BIC_COUNTRIES or re.search(r"BANK|KASSE|VERSICHER|GESELLSCHAFT", value):
+                continue
+            if not (any(ch.isdigit() for ch in value) or value.endswith("XXX") or m.group("cc") in ("DE", "AT", "CH")):
+                continue
+            if _BANK_CUE.search(text[max(0, m.start() - 80):m.end() + 40]):
+                yield make_detection(E.BIC, Category.FINANCIAL_DATA, m.start(), m.end(), value, 0.7, self.name)
+
+
+BIC_CONTEXT = BicRecognizer()
+
+_PLATE_CUE = re.compile(r"(?i:kennzeichen|kfz|fahrzeug|auto\b|pkw|lkw|wagen\b|motorrad|transporter|halter(?:in)?\b|"
+                        r"zugelassen|geblitzt|geparkt|parkt|nummernschild|unfallgegner)")
+
+
+class PlateRecognizer:
+    """Number plates without hyphens ("HD XY 12", "B KL 555H") or in lower case ("ka-mm 4021"). Only near a word
+    about a vehicle: without one, such shapes are product codes or file numbers."""
+
+    name = "license_plate_context"
+    languages: frozenset[str] = frozenset()
+    _shapes = (re.compile(r"(?<![\w-])[A-ZÄÖÜ]{1,3}[ ·][A-Z]{1,2}[ ]?\d{1,4}[EH]?(?![\w/-]|[.,]\d)"),
+               re.compile(r"(?<![\w-])[a-zäöü]{1,3}[- ][a-z]{1,2}[- ]?\d{1,4}[eh]?(?![\w/-]|[.,]\d)"))
+
+    def analyze(self, text: str, language: str) -> Iterable[Detection]:
+        for regex in self._shapes:
+            for m in regex.finditer(text):
+                if _PLATE_CUE.search(text[max(0, m.start() - 60):m.end() + 40]):
+                    yield make_detection("license_plate", Category.PERSONAL_DATA, m.start(), m.end(), m.group(0), 0.7,
+                                         self.name)
+
+
+PLATE_CONTEXT = PlateRecognizer()
+
+# Lower-case streets without postcode in chats: "wohne jetzt in der gartenstraße 12 in hürth", "schillerstr 4".
+LOWER_STREET = RegexRecognizer(
+    "address_lower_street", E.ADDRESS,
+    [Pattern(r"(?<![\w-])[a-zäöüß]{3,}[a-zäöüß-]*(?:straße|strasse|str\.?|weg|gasse|platz|allee|damm|ufer|steig|chaussee)"
+             r"[ ]\d{1,4}[ ]?[a-z]?(?![\w])(?!\s?(?i:uhr|mal|euro|€|min|std|tage|jahre|wochen|personen|stück)\b)", 0.7)],
+    checksum=False,
+)
+
+
+def _plain_word(word: str) -> bool:
+    """An ordinary German word or a stop word ("danke schön", "Hallo zusammen", "Mit freundlichen Grüßen\nAnlagen")."""
+    from anonymizer.detect.ner import common_nouns, common_words  # noqa: PLC0415 - ner imports this module's peers
+
+    w = word.strip(".,!?")
+    return (w.lower() in common_words() or w.capitalize() in common_nouns() or w.capitalize() in NAME_STOPWORDS
+            or w.lower() in _CHAT_STOP)
+
+
+_CHAT_STOP = {"team", "zusammen", "alle", "allen", "leute", "ihr", "euch", "dich", "dir", "du", "sie", "ihnen", "und",
+              "schön", "sehr", "vielmals", "nochmal", "nochmals", "auch", "so", "mal", "bis", "dann", "morgen", "später",
+              "bald", "gerne", "gern", "herr", "frau", "kollegen", "kolleginnen", "liebe", "lieber", "ihre", "ihr",
+              "euer", "eure", "dein", "deine", "mein", "meine", "von", "aus", "an", "zurück", "für", "im", "voraus",
+              "kunde", "kundin", "support", "service", "abteilung", "die", "der", "das", "ein", "eine", "nicht", "jetzt",
+              "everyone", "all", "you", "guys", "team!", "a", "to"}
+_CHAT_NAME = r"[^\W\d_][^\W\d_'’-]*(?:-[^\W\d_]+)?"
+
+
+def _chat_name_ok(value: str) -> bool:
+    words = value.split()
+    return bool(words) and not _plain_word(words[0]) and all(len(w.strip(".!,")) >= 2 for w in words)
+
+
+# Short sign-offs and greetings in chats and mails that the signature rules miss: a sign-off after the end of a
+# sentence on the same line ("… bis 2031. lg elif", "danke!! jenny", "xoxo moni"), a one-word name on the line
+# after a closing formula ("LG\nJannik") and a greeting with a first name ("Hi Steffi,").
+_SIGN_OFF = (r"(?i:lg|vg|mfg|liebe grüße|liebe grüsse|viele grüße|viele grüsse|gruß|gruss|grüße|grüsse|danke(?: dir| euch)?|"
+             r"xoxo|cheers|servus|bussi|ciao|tschüss|tschau)")
+CHAT_NAMES = RegexRecognizer(
+    "person_chat", E.PERSON,
+    [Pattern(rf"(?m)(?:^|(?<=[.!?),]\s))[ \t]*{_SIGN_OFF}[ \t]*[,!.]*[ \t]+(?P<v>{_CHAT_NAME}(?:[ \t]{_CHAT_NAME})?)"
+             rf"[ \t]*[!.]*[ \t]*$", 0.7, group="v"),
+     Pattern(rf"(?m)^[ \t]*{_CLOSING}[,!.]?[ \t]*\n(?:[ \t]*\n)?[ \t]*(?P<v>{_CHAT_NAME})[ \t]*$", 0.7, group="v"),
+     Pattern(rf"(?m)^[ \t]*(?i:hi|hey|hallo|moin|servus|huhu|hej|liebe|lieber)[ \t]+(?P<v>{_CHAT_NAME})(?=[ \t]*(?:[,!]|[^\w\s.,;:?*/_-]|$))", 0.7,
+             group="v")],
+    validator=_chat_name_ok,
+    checksum=False,
+)
+
+# Relatives and people close to the writer with a first name: "meine Tochter Lea (7)", "mein mann jürgen".
+_KIN = (r"(?i:(?:mein|meine|meinem|meinen|meiner|unser|unsere|unserem|unseren|unserer|dein|deine)\s+(?:mann|frau|ehemann|"
+        r"ehefrau|ex-?mann|ex-?frau|sohn|tochter|bruder|schwester|mutter|vater|mama|papa|oma|opa|freund|freundin|partner|"
+        r"partnerin|lebensgefährte|lebensgefährtin|verlobte[rn]?|enkel|enkelin|neffe|nichte|cousin|cousine|onkel|tante|"
+        r"schwager|schwägerin|schwiegermutter|schwiegervater|schwiegersohn|schwiegertochter|stiefsohn|stieftochter|"
+        r"kollege|kollegin|chef|chefin|nachbar|nachbarin|kleine|kleiner|große|großer|älteste|ältester|jüngste|jüngster))")
+KIN_NAMES = RegexRecognizer(
+    "person_kin", E.PERSON,
+    [Pattern(rf"(?<![\w-]){_KIN}\s+(?P<v>{_CHAT_NAME}(?:\s{_NAME})?)(?![\w-])", 0.7, group="v")],
+    validator=lambda x: _chat_name_ok(x) and not (len(x.split()) > 1 and _plain_word(x.split()[1])),
+    checksum=False,
+)
+
+# Parties of a matter: "Lindqvist ./. Hartmannsgruber", "Hans Meier ./. Petra Kurz", "In Sachen Wolf ./. Bach".
+_PARTY_SIDE = rf"(?:{_NAME}[ ])?{_NAME}"
+
+
+def _trim_party(text: str, start: int, end: int) -> tuple[int, int]:
+    """"In Sachen Lindqvist ./.": an ordinary word before the name is no first name."""
+    space = text.find(" ", start, end)
+    if space > 0 and _plain_word(text[start:space]):
+        return space + 1, end
+    return start, end
+PARTY_NAMES = RegexRecognizer(
+    "person_parties", E.PERSON,
+    [Pattern(rf"(?<![\w-])(?P<v>{_PARTY_SIDE})(?=\s?\./\.)", 0.75, group="v"),
+     Pattern(rf"(?<=\./\.)\s?(?P<v>{_PARTY_SIDE})(?![\w-])", 0.75, group="v")],
+    validator=lambda x: not _plain_word(x.split()[-1]) and x.split()[-1] not in _LEADING_NOISE,
+    checksum=False,
+    postprocess=lambda text, start, end: _trim_party(text, start, end),
+)
+
+# Place of birth: "geb. 5.7.63 in Wanne-Eickel", "geboren am 3. Mai 1981 in Bad Kreuznach".
+BIRTH_PLACE = RegexRecognizer(
+    "birth_place", E.LOCATION,
+    [Pattern(rf"(?<![\w-])(?:geb\.|geboren)(?:\s(?:am|den))?[ ][^\n]{{0,25}}?\bin[ ](?P<v>(?:Bad[ ])?{_CAP}(?:-{_CAP})*"
+             rf"(?:[ ](?:am|an der|im|ob der)[ ]{_CAP})?)(?![\w-])", 0.75, group="v")],
     checksum=False,
 )
 
@@ -1171,6 +1354,8 @@ def builtin_recognizers() -> list:
         PRIVILEGE, BUSINESS_SECRET, ORGANIZATION, ORGANIZATION_HYPHEN, FIRM_CUE, PERSON, SELF_INTRO, *LABELLED_IDS,
         LICENSE_PLATE, PERSON_FIELD, SIGNATURE, TABLE_NAMES, JSON_FIELDS, HANDLE, PROFILE_URL, BIRTH_NAME, MONEY_WORDS, CARD_DETAILS, PASSWORD,
         LOWER_ADDRESS, CHAT_SPEAKER, ADDRESS_FIELD, FOREIGN_ADDRESS, IP_ADDRESS,
+        MAC_ADDRESS, OBFUSCATED_EMAIL, BIC_CONTEXT, PLATE_CONTEXT, LOWER_STREET, CHAT_NAMES, KIN_NAMES, PARTY_NAMES,
+        BIRTH_PLACE,
         NUMBER,
     ]
 

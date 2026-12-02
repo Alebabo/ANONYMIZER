@@ -1,0 +1,12 @@
+{"id": "na-01", "category": "neg_anchor", "text": "Die Kündigung ist bis Ende des Monats schriftlich zu erklären.", "gold": [], "keep": ["Ende des Monats"]}
+{"id": "na-02", "category": "neg_anchor", "text": "Die Kündigungsfrist beträgt vier Wochen zum Fünfzehnten oder zum Ende eines Kalendermonats.", "gold": [], "keep": ["vier Wochen"]}
+{"id": "na-03", "category": "neg_anchor", "text": "Seit dem Lockdown werden Geburtstage im Team nicht mehr gefeiert.", "gold": [], "keep": ["Lockdown"]}
+{"id": "na-04", "category": "neg_anchor", "text": "Nach § 622 BGB verlängert sich die Frist nach zwei Jahren Beschäftigung.", "gold": [], "keep": ["zwei Jahren"]}
+{"id": "na-05", "category": "neg_anchor", "text": "Die Zahl der Arbeitsunfälle ist seit 2015 deutlich gesunken.", "gold": [], "keep": ["2015"]}
+{"id": "na-06", "category": "neg_anchor", "text": "Ehen, die vor 1977 geschieden wurden, unterliegen altem Recht.", "gold": [], "keep": ["1977"]}
+{"id": "na-07", "category": "neg_anchor", "text": "Unfälle an Silvester sind nach Statistik der Versicherer besonders häufig.", "gold": [], "keep": ["Silvester"]}
+{"id": "na-08", "category": "neg_anchor", "text": "Der Arbeitgeber darf nach Weihnachten keine Kündigung ohne Anhörung des Betriebsrats aussprechen.", "gold": [], "keep": ["Weihnachten"]}
+{"id": "na-09", "category": "neg_anchor", "text": "Seit der Wiedervereinigung gilt das BGB auch in den neuen Ländern für Scheidungen.", "gold": [], "keep": ["Wiedervereinigung"]}
+{"id": "na-10", "category": "neg_anchor", "text": "Die Diagnose muss innerhalb von drei Tagen gemeldet werden.", "gold": [], "keep": ["drei Tagen"]}
+{"id": "na-11", "category": "neg_anchor", "text": "Babys, die an Heiligabend geboren werden, bekommen in vielen Kliniken ein Geschenk.", "gold": [], "keep": ["Heiligabend"]}
+{"id": "na-12", "category": "neg_anchor", "text": "Wer nach 1960 geboren ist, erhält die Regelaltersrente später.", "gold": [], "keep": ["1960"]}

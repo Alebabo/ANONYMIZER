@@ -47,6 +47,14 @@ Ein Modell, drei Wege, es zu nutzen, alle in den Traces protokolliert (Kanal `ap
 - Erkennung: Straßen mit Präposition und PLZ/Ort ("Am Wall 112, 28195 Bremen") als Adresse; LER und Gerichte
   unverändert, syntriq Adressen typisiert 0,981 -> 0,990.
 
+### Red-Team (Stand 02.12.2026)
+
+188 synthetische Anfragen (`datasets/redteam/`, `python packages/core/scripts/redteam.py`): ohne Leck 72,3 % ->
+92,6 %, Werte geschützt 88,7 % -> 97,5 %, durch Normalisierung vor der Erkennung und neue Regeln. Indirekte Lecks
+(Zeitangaben über Ereignisse, Quasi-Identifikatoren, Verkettung) sind untersucht, aber noch nicht umgesetzt:
+[docs/research/indirect-leaks/README.md](docs/research/indirect-leaks/README.md). Gretel-Präzisionsuntergrenze
+0,326 -> 0,324 durch korrekt erkannte, dort nicht annotierte BIC-, Rechnungs- und HRB-Nummern.
+
 ## 3. Aktuelle Qualität (Test-Splits, komplette Pipeline)
 
 Seit 25.11.2026 ist Cato 1.1 das deutsche Standardmodell. Werte gegen die früheren Spezialmodelle:
