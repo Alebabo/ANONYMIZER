@@ -85,7 +85,9 @@ def detect_language(text: str) -> str:
     de = sum(w in _STOP_DE or bool(_UMLAUT.search(w)) for w in words)
     en = sum(w in _STOP_EN for w in words)
     if de == en:
-        return "unknown"
+        # Telegraphic German prompts ("Zusammenfassung Akte Brenninkmeyer.") have no function words; running the
+        # English model on them as well only adds false names. Umlauts or German nouns decide for German.
+        return "de" if re.search(r"[äöüßÄÖÜ]|[A-ZÄÖÜ][a-zäöüß]+(?:ung|keit|heit|schaft|recht|vertrag|klage)", text) else "unknown"
     return "de" if de > en else "en"
 
 
@@ -167,8 +169,18 @@ def _spaced_edits(view: str) -> list[tuple[int, int, str]]:
             for i, ch in enumerate(m.group(0)) if ch == " "]
 
 
+# Cyrillic and Greek letters that look like Latin ones, inside a Latin word ("Fеuerstein" with a Cyrillic "е").
+_HOMOGLYPHS = str.maketrans("аеорсухіјѕАВЕКМНОРСТХІЈЅΑΒΕΗΙΚΜΝΟΡΤΧΥΖ", "aeopcyxijsABEKMHOPCTXIJSABEHIKMNOPTXYZ")
+_MIXED_WORD = re.compile(r"(?<!\w)(?=\w*[A-Za-z])(?=\w*[Ͱ-ϿЀ-ӿ])\w+")
+
+
+def _homoglyph_edits(view: str) -> list[tuple[int, int, str]]:
+    return [(m.start(), m.end(), m.group(0).translate(_HOMOGLYPHS)) for m in _MIXED_WORD.finditer(view)]
+
+
 _VIEW_PASSES = (
     lambda view: [(m.start(), m.end(), "") for m in _INVISIBLE.finditer(view)],
+    _homoglyph_edits,
     lambda view: [(m.start(), m.end(), unicodedata.normalize("NFKC", m.group(0))) for m in _WIDE.finditer(view)],
     _regex_edits(_EMPHASIS), _regex_edits(_LINK_OPEN), _regex_edits(_LINK_CLOSE, " "), _regex_edits(_URL_SPACE, " "),
     _spaced_edits, _caps_edits,
@@ -290,7 +302,7 @@ class Detector:
                 warnings.append(f"GLiNER disabled: {exc}")
 
         candidates = [cut for det in candidates if (cut := split_at_breaks(text, det)) is not None]
-        candidates = courts_yield_to_names(candidates)
+        candidates = extend_names_by_ner(courts_yield_to_names(candidates))
         accepted, _ = resolve_overlaps(candidates)
         candidates.extend(propagate_mentions(text, accepted))
         accepted, suppressed = resolve_overlaps(candidates)
@@ -341,6 +353,26 @@ def split_at_breaks(text: str, det: Detection) -> Detection | None:
     start = det.start + value.index(first)
     return make_detection(det.entity_type, det.category, start, start + len(first), first, det.confidence,
                           det.recognizer, det.validated, det.attributes)
+
+
+def extend_names_by_ner(candidates: list[Detection]) -> list[Detection]:
+    """A rule name that stops early ("Beklagter: Marlene" before an unusual letter, "Jason Mc" before "Allister") loses
+    the rest to its own higher rank. A statistical person starting inside it and reaching further on the same line
+    shows where the name ends; the rule span takes that end."""
+    ner = [d for d in candidates if d.entity_type == E.PERSON and d.recognizer in STATISTICAL_RECOGNIZERS]
+    if not ner:
+        return candidates
+    out: list[Detection] = []
+    for det in candidates:
+        if det.entity_type == E.PERSON and det.recognizer not in STATISTICAL_RECOGNIZERS:
+            longer = [n for n in ner if det.start <= n.start < det.end < n.end and "\n" not in n.text]
+            if longer:
+                best = max(longer, key=lambda n: n.end)
+                full = det.text + best.text[det.end - best.start:]
+                det = make_detection(det.entity_type, det.category, det.start, best.end, full, det.confidence,
+                                     det.recognizer, det.validated, det.attributes)
+        out.append(det)
+    return out
 
 
 def courts_yield_to_names(candidates: list[Detection]) -> list[Detection]:

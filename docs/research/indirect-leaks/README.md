@@ -87,3 +87,41 @@ LER, Gerichte und Finanzdaten unverändert gegenüber Runde 5 (die Regel feuert 
 Offen: Quasi-Identifikator-Signal mit Review-Hinweis (`detect/quasi.py`, Policy `legal-strict`), Policy-Optionen
 aus linkage.md (Anrede neutralisieren, Datumsverschiebung, Namespace pro Konversation), Angreifer-Messung mit
 lokalem Modell, ein neuer unabhängiger Hold-out-Satz für Zeitangaben.
+
+## 4. Zweite Red-Team-Runde (20 Agenten, 02.12.2026)
+
+Fälle in `datasets/redteam/round2/` (rund 760 synthetische Anfragen in 20 Fachgebieten). Messung:
+`python packages/core/scripts/redteam.py datasets/redteam/round2/<datei>.jsonl -v`.
+
+Korrektur zu Abschnitt 3: Auf dem unabhängigen Hold-out (`indirect_holdout_temporal_*.jsonl`) erkennt die
+Zeitangaben-Regel nur 5 von 35 Fällen voll und schwärzt in 12 von 16 Negativfällen etwas. Die 72 % aus Abschnitt 3
+galten nur für den Satz, an dem die Regel entwickelt wurde. Überarbeitung offen.
+
+Sofort behoben (Hotfix 010e233): Literaturzitat und Gerichtsname verschluckten Namen und Beträge, die dann als
+öffentliche Referenz unverändert gesendet wurden.
+
+Runde 7 (Auswahl): Art.-9/10-Lexika (Medizin: 24 von 34 Arztbriefen gingen extern, jetzt 0; Konfession, Gewerkschaft,
+Partei, Orientierung, Herkunft, Strafbezug; „Abstammung“ allein ist im Erbrecht keine ethnische Herkunft mehr),
+Namen mit Mc/Di/Dell', österreichische Titel, Jänner/Feber, Namenslisten in Mailköpfen („Cc: Nachname, Vorname“),
+„Name <mail>“, WhatsApp/Teams-Exporte, Aliasnamen, Verwandte ohne „mein“, Kind mit Alter, kleingeschriebene Anrede,
+kyrillische Doppelgänger-Buchstaben, Regel-Namen werden bis zum Ende eines längeren NER-Treffers verlängert,
+Telegrammstil wird als Deutsch erkannt.
+
+| Datei | Agent (vorher) | jetzt |
+|---|---|---|
+| familie | 45,7 % | 57,1 % |
+| chat_social | 48,6 % | 62,2 % |
+| asyl_migration | 43,6 % | 61,5 % |
+| email_threads | 62,9 % | 80,0 % |
+| steuerrecht | 67,5 % | 92,5 % |
+| prompts | 86,5 % | 94,2 % |
+| dach | 78,0 % | 85,4 % |
+| medizin (Dokumente extern) | 24 von 34 | 0 von 34 |
+
+Pflichtmessungen: LER-Präzision unverändert 0,918, Personen-Recall 0,904 -> 0,910; Gerichte 814/818 unverändert;
+Finanz-Präzisionsuntergrenze gretel 0,326 -> 0,322, syntriq 0,536 -> 0,533 durch korrekt erkannte, dort nicht
+annotierte Gesundheits-, Straf- und Kennungsbegriffe (stichprobenartig geprüft).
+
+Offen aus Runde 2: M&A (Projektcodenamen, Firmen ohne Rechtsform, Firmen-Weitergabe), strukturierte Daten (CSV mit
+2 Spalten, SQL, XML), OCR (Silbentrennung, Ligaturen, Spalten), Adressen ohne Straßenwort, ausländische Kennzeichen,
+Originalschrift-Namen, Platzhalter-Kollision mit Eingabetext, Laufzeit-Ausreißer im spaCy-Tokenizer, Zeitangaben-Regel.

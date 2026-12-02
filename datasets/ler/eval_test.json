@@ -2,24 +2,24 @@
   "split": "test",
   "docs": 1113,
   "ner": true,
-  "seconds": 74.0,
+  "seconds": 50.4,
   "entities_partial": {
     "micro": {
-      "tp": 630,
+      "tp": 631,
       "fp": 56,
-      "fn": 182,
+      "fn": 181,
       "precision": 0.918,
-      "recall": 0.776,
-      "f1": 0.841
+      "recall": 0.777,
+      "f1": 0.842
     },
     "labels": {
       "PER": {
-        "tp": 294,
+        "tp": 295,
         "fp": 30,
-        "fn": 30,
-        "precision": 0.907,
-        "recall": 0.907,
-        "f1": 0.907
+        "fn": 29,
+        "precision": 0.908,
+        "recall": 0.91,
+        "f1": 0.909
       },
       "ORG": {
         "tp": 132,
@@ -40,32 +40,32 @@
     },
     "sources": {
       "ler": {
-        "tp": 630,
+        "tp": 631,
         "fp": 56,
-        "fn": 182,
+        "fn": 181,
         "precision": 0.918,
-        "recall": 0.776,
-        "f1": 0.841
+        "recall": 0.777,
+        "f1": 0.842
       }
     }
   },
   "entities_strict": {
     "micro": {
-      "tp": 585,
+      "tp": 586,
       "fp": 101,
-      "fn": 227,
+      "fn": 226,
       "precision": 0.853,
-      "recall": 0.72,
-      "f1": 0.781
+      "recall": 0.722,
+      "f1": 0.782
     },
     "labels": {
       "PER": {
-        "tp": 266,
+        "tp": 267,
         "fp": 58,
-        "fn": 58,
-        "precision": 0.821,
-        "recall": 0.821,
-        "f1": 0.821
+        "fn": 57,
+        "precision": 0.822,
+        "recall": 0.824,
+        "f1": 0.823
       },
       "ORG": {
         "tp": 118,
@@ -86,12 +86,12 @@
     },
     "sources": {
       "ler": {
-        "tp": 585,
+        "tp": 586,
         "fp": 101,
-        "fn": 227,
+        "fn": 226,
         "precision": 0.853,
-        "recall": 0.72,
-        "f1": 0.781
+        "recall": 0.722,
+        "f1": 0.782
       }
     }
   },

@@ -1,0 +1,16 @@
+{"id": "ho-temporal_neg-01", "category": "temporal_negative", "text": "Der Mauerfall 1989 veränderte den Berliner Arbeitsmarkt grundlegend.", "gold": [], "keep": ["Mauerfall 1989"]}
+{"id": "ho-temporal_neg-02", "category": "temporal_negative", "text": "Die Kündigungsfrist endet vor Weihnachten; mein Mandant wurde Anfang März gekündigt.", "gold": [], "keep": ["vor Weihnachten"]}
+{"id": "ho-temporal_neg-03", "category": "temporal_negative", "text": "Bitte reichen Sie die Klage noch vor Ostern ein, meine Mandantin lebt seit 2008 getrennt und will die Scheidung.", "gold": [], "keep": ["vor Ostern", "seit 2008"]}
+{"id": "ho-temporal_neg-04", "category": "temporal_negative", "text": "Ich wurde vor drei Jahren gekündigt; die Frist läuft bis Ende Januar.", "gold": [], "keep": ["vor drei Jahren", "Ende Januar"]}
+{"id": "ho-temporal_neg-05", "category": "temporal_negative", "text": "Unsere Kanzlei ist zwischen Weihnachten und Neujahr geschlossen; Ihren Unfallbericht prüfen wir danach.", "gold": [], "keep": ["Weihnachten und Neujahr"]}
+{"id": "ho-temporal_neg-06", "category": "temporal_negative", "text": "Die Firma wurde nach der Wiedervereinigung gegründet; Herr Maier ist dort seit 2001 beschäftigt.", "gold": [], "keep": ["Wiedervereinigung", "seit 2001"]}
+{"id": "ho-temporal_neg-07", "category": "temporal_negative", "text": "Nach dem Brexit verlor die Beklagte ihre britischen Kunden, daher die Kündigung meines Mandanten.", "gold": [], "keep": ["Nach dem Brexit"]}
+{"id": "ho-temporal_neg-08", "category": "temporal_negative", "text": "Wegen der Lockdowns wurden viele Hochzeiten verschoben, so auch die von Frau Klein.", "gold": [], "keep": ["Lockdowns"]}
+{"id": "ho-temporal_neg-09", "category": "temporal_negative", "text": "Ich habe im Oktober Urlaub; nach der Wiesn melde ich mich wegen der Scheidung.", "gold": [], "keep": ["Wiesn"]}
+{"id": "ho-temporal_neg-10", "category": "temporal_negative", "text": "Wie jedes Jahr zahlte die Beklagte meinem Mandanten Weihnachtsgeld; nach seiner Kündigung entfiel es.", "gold": [], "keep": ["Weihnachtsgeld"]}
+{"id": "ho-temporal_neg-11", "category": "temporal_negative", "text": "Der Kläger beantragt Urlaub über Ostern, weil seine Tochter im Sommer eingeschult wird.", "gold": [], "keep": ["über Ostern"]}
+{"id": "ho-temporal_neg-12", "category": "temporal_negative", "text": "Ich bin Fan seit der WM 2006 und habe mich letzte Woche beim Kicken verletzt.", "gold": [], "keep": ["WM 2006"]}
+{"id": "ho-temporal_neg-13", "category": "temporal_negative", "text": "Our office is closed over Christmas; my client was dismissed in March.", "gold": [], "keep": ["Christmas"]}
+{"id": "ho-temporal_neg-14", "category": "temporal_negative", "text": "Die Abfindung meines Mandanten wird zweitausendsiebenundzwanzig fällig, er wurde entlassen.", "gold": [], "keep": ["zweitausendsiebenundzwanzig"]}
+{"id": "ho-temporal_neg-15", "category": "temporal_negative", "text": "Seit den Olympischen Spielen in Paris bietet mein Arbeitgeber Sportkurse an; ich wurde 2019 eingestellt.", "gold": [], "keep": ["Olympischen Spielen", "2019"]}
+{"id": "ho-temporal_neg-16", "category": "temporal_negative", "text": "Nach Pfingsten verhandeln wir die Kündigungsschutzklage meiner Mandantin.", "gold": [], "keep": ["Nach Pfingsten"]}

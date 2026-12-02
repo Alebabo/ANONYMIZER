@@ -227,11 +227,11 @@ ADDRESS = RegexRecognizer(
 # --------------------------------------------------------------------------
 
 _MONTHS = {
-    "jan": 1, "feb": 2, "mär": 3, "mae": 3, "mar": 3, "apr": 4, "mai": 5, "may": 5,
+    "jan": 1, "jän": 1, "feb": 2, "mär": 3, "mae": 3, "mar": 3, "apr": 4, "mai": 5, "may": 5,
     "jun": 6, "jul": 7, "aug": 8, "sep": 9, "okt": 10, "oct": 10, "nov": 11, "dez": 12, "dec": 12,
 }
 _MONTH_NAMES = (
-    r"(?:Januar|Jänner|Februar|März|Maerz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember"
+    r"(?:Januar|Jänner|Februar|Feber|März|Maerz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember"
     r"|January|February|March|May|June|July|October|December"
     r"|Jan|Feb|Mär|Mar|Apr|Jun|Jul|Aug|Sept?|Okt|Oct|Nov|Dez|Dec)\.?"
 )
@@ -262,7 +262,7 @@ class DateRecognizer:
         # ("2.3. Ergebnisse" is a heading) and not after a reference word ("Nr. 3.2.", "Ziff. 1.4.", "Version 4.2.").
         re.compile(r"(?<![\d.§/])(?<!^)(?<!\n)(?<![Nn]r\. )(?<!Ziff\. )(?<!Rn\. )(?<!Tz\. )(?<!Version )"
                    r"(?P<d>\d{1,2})\.(?P<m>\d{1,2})\.(?![\d.]|[ ]?\d{2,4}(?!\d))"),
-        re.compile(rf"(?<![\d.§])(?P<d>\d{{1,2}})\.[ ](?P<mn>(?i:Januar|Jänner|Februar|März|April|Mai|Juni|Juli|"
+        re.compile(rf"(?<![\d.§])(?P<d>\d{{1,2}})\.[ ](?P<mn>(?i:Januar|Jänner|Februar|Feber|März|April|Mai|Juni|Juli|"
                    rf"August|September|Oktober|November|Dezember))(?!\w|[ ]\d{{4}})"),
     ]
 
@@ -417,11 +417,40 @@ HEALTH = RegexRecognizer(
             r"Querschnittslähmung", r"querschnittsgelähmt", r"Fehlgeburt", r"Schwangerschaftsabbruch",
             r"Suizidversuch", r"suizidal", r"Essstörung", r"Magersucht", r"Anorexie", r"Bulimie",
             r"Angststörung", r"Panikattacken?", r"Posttraumatische Belastungsstörung", r"PTBS",
+            # Second red-team run (medicine, employment, tax law): diagnoses, compounds, addiction, care, drugs.
+            r"\w*(?:depression|psychiatrie|diabetes|karzinom|lymphom|leukämie|metastasen?|infarkt|insuffizienz|"
+            r"zirrhose|sklerose|arthrose|psychose|neurose|demenz)\w*", r"\w*[Ee]rkrankung(?:en)?",
+            r"(?:Angst|Zwangs|Persönlichkeits|Anpassungs|Schlaf|Belastungs|Ess|Sucht|Panik|Aufmerksamkeits)störung\w*",
+            r"krankheitsbedingt\w*", r"Krankheitskosten", r"AU-(?:Bescheinigung|Tage|Zeiten)", r"BEM-\w+",
+            r"Eingliederungsmanagement", r"Wiedereingliederung\w*", r"Apoplex", r"Synkope", r"Divertikulitis",
+            r"Pankreatitis", r"Migräne", r"Tinnitus", r"Adipositas", r"Hypertonie", r"Hypertonus", r"Rheuma\w*",
+            r"Asthma", r"Epilepsie", r"Phobie", r"Borderline", r"lebensmüde", r"Eigengefährdung", r"Rückenleiden",
+            r"Herzleiden", r"Alkoholmissbrauch", r"Drogenmissbrauch", r"\w+abusus", r"Entzug(?:stherapie|sklinik)?",
+            r"Drogenkonsum", r"Opiat\w*", r"Methadon", r"Substitutionstherapie", r"Strahlentherapie",
+            r"Radiochemotherapie", r"Zahnimplantat\w*", r"Hörgerät\w*", r"Hörbehinderung", r"Sehbehinderung",
+            r"pflegebedürftig\w*", r"Merkzeichen\s(?:aG|Bl|H|Gl|TBl|G|B|RF)", r"Insulin\w*",
+            # Drug names by their INN stem ("Ramipril", "Metformin", "Apixaban").
+            r"[A-Za-z]{3,}(?:pril|sartan|olol|statin|prazol|xaban|formin|cillin|mycin|azepam|oxetin|alopram)",
+            r"\d+\s?(?:mg|µg|IE)\s\d(?:[-–]\d){2,3}",
+            # Operations and findings by their medical ending ("Hysterektomie", "Fußheberparese", "Kreuzbandruptur").
+            r"\w+(?:ektomie|otomie)", r"(?!desinfekt)\w*(?:parese|läsion|ruptur|fraktur|stenose|embolie|thrombose|infekt)\w*",
+            r"\w{4,}itis", r"(?:Gastro|Kolo|Arthro|Endo|Laparo|Broncho|Zysto|Kolpo)skopie",
+            r"(?:Mammo|Sono|Szinti|Angio|Myelo)gra(?:ph|f)ie", r"Stanzbiopsie", r"Biopsie", r"BI-RADS\s?\d?",
+            r"BRCA\d?(?:-Mutation)?", r"\w*genetische[nr]?\s(?:Beratung|Untersuchung|Befund|Disposition)",
+            r"[A-Z]{2,4}-Plastik", r"\w+-TEP",
+            r"pancreatitis", r"alcohol use disorder", r"insulin", r"rehab",
             r"diagnos(?:is|ed)", r"depression", r"cancer", r"tumou?r", r"pregnan(?:t|cy)", r"psychiatric",
             r"psychotherapy", r"disability", r"medication", r"addiction", r"sick leave",
             r"medical condition", r"illness", r"heart attack", r"stroke", r"dementia", r"chemotherapy",
         ]), 0.8, flags=I),
         Pattern(r"(?i:\bICD(?:-10)?(?:-Code)?\s*:?\s*)(?P<v>[A-TV-Z]\d{2}(?:\.\d{1,2})?)\b", 0.95, group="v"),
+        # Codes in a list after a diagnosis label: "Nebendiagnosen E11.9, I10.90", "F32.1 G, F41.1 G".
+        Pattern(r"(?i:\b(?:ICD(?:-10)?|(?:Haupt|Neben|Entlass|Aufnahme)?diagnosen?|Dx|AU)\s*:?\s*)(?P<v>[A-TV-Z]\d{2}"
+                r"(?:\.\d{1,2})?(?:\s?[GVAZ])?(?:,\s?[A-TV-Z]\d{2}(?:\.\d{1,2})?(?:\s?[GVAZ])?)*)(?![\w.])", 0.9,
+                group="v"),
+        # Medical abbreviations, case-sensitive ("KHK", "COPD", "Mamma-Ca", "V. a. MS").
+        Pattern(r"(?<![\w-])(?:KHK|COPD|N?STEMI|pAVK|CKD|NSCLC|MRSA|SSW|TEP|HWS-Syndrom|LWS-Syndrom|DM Typ [12]|"
+                r"[A-Z][a-z]+-Ca|V\.\s?a\.\s[A-Z][\w-]+|Z\.\s?n\.\s[A-Z][\w-]+)(?![\w-])", 0.8),
     ],
 )
 
@@ -445,14 +474,30 @@ def _special(subtype: str, terms: list[str]) -> RegexRecognizer:
 
 SPECIAL = [
     _special("religion", [r"Religionszugehörigkeit", r"Konfession", r"konfessionslos", r"muslimisch", r"jüdisch", r"katholisch",
-                          r"evangelisch", r"religious (?:belief|affiliation)", r"muslim", r"jewish", r"catholic"]),
+                          r"evangelisch", r"religious (?:belief|affiliation)", r"muslim", r"jewish", r"catholic",
+                          # Church tax marks and faiths from tax and asylum files; "Evangelisches Krankenhaus" is a
+                          # name, so the adjectives only count after a label or before "Kirche".
+                          r"(?:Konfession|Religion|KiSt|Kirchensteuer(?:merkmal)?)\s?:?\s?(?:rk|ev|ak|lt|rf|fr|is|jd|"
+                          r"röm\.?-kath\.|ev\.(?:-luth\.)?)", r"röm\.?-kath\.", r"(?:katholische|evangelische)[nr]? Kirche",
+                          r"Kultussteuer", r"Kirchgeld", r"Kirchenaustritt", r"aus der Kirche ausgetreten",
+                          r"jesidisch\w*", r"yezidisch\w*", r"sunnitisch\w*", r"schiitisch\w*", r"alevitisch\w*",
+                          r"konvertiert", r"Konversion (?:zum|zur) \w+", r"Apostasie", r"religiöse[nr]? (?:Gründe[n]?|Überzeugung\w*)",
+                          r"protestant\w*"]),
     _special("political_opinion", [r"Parteimitglied\w*", r"politische (?:Meinung|Überzeugung|Gesinnung)",
-                                   r"political (?:opinion|affiliation)", r"party member\w*"]),
+                                   r"political (?:opinion|affiliation)", r"party member\w*",
+                                   r"(?:Mitglied|Mitgliedschaft|Spende|Beitrag|Zuwendung)\w* (?:der|in der|an die|bei der) "
+                                   r"(?:CDU|CSU|SPD|FDP|AfD|Grünen|Linken|BSW|HDP|PKK|NPD|DKP)"]),
     _special("trade_union", [r"Gewerkschaftsmitglied\w*", r"Gewerkschaftszugehörigkeit", r"trade union member\w*",
-                             r"union membership"]),
-    _special("sexual_orientation", [r"sexuelle Orientierung", r"homosexuell\w*", r"bisexuell\w*", r"transgender",
+                             r"union membership", r"Gewerkschaftsbeitr\w*",
+                             r"(?:Mitglied|Mitgliedschaft|Beitr\w+)\w* (?:der|bei der|in der|zur|an die) "
+                             r"(?:IG Metall|IG BCE|IG BAU|ver\.di|Verdi|NGG|GEW|EVG|GdP|Marburger Bund)"]),
+    _special("sexual_orientation", [r"sexuelle Orientierung", r"homosexuell\w*", r"Homosexualität", r"bisexuell\w*",
+                                    r"Bisexualität", r"transgender", r"schwul\w*", r"lesbisch\w*", r"LGBT\w*",
                                     r"sexual orientation", r"gay", r"lesbian"]),
-    _special("ethnic_origin", [r"ethnische Herkunft", r"Abstammung", r"ethnic origin", r"racial origin"]),
+    # "Abstammung" alone is kinship in inheritance law (§ 1924 BGB), not ethnic origin.
+    _special("ethnic_origin", [r"ethnische Herkunft", r"(?:ethnische|völkische|rassische)[nr]? Abstammung",
+                               r"Volkszugehörigkeit", r"(?:Stamm|Clan|Unterclan|Teip)\s(?:der\s)?[A-Z][\w-]+",
+                               r"ethnic origin", r"racial origin"]),
 ]
 
 CRIMINAL_RECORD = RegexRecognizer(
@@ -460,6 +505,11 @@ CRIMINAL_RECORD = RegexRecognizer(
     [Pattern(lexicon([
         r"vorbestraft", r"Vorstrafen?", r"Bundeszentralregister", r"Führungszeugnis", r"Strafregister",
         r"Haftstrafe", r"Bewährungsstrafe", r"festgenommen", r"Festnahme", r"Untersuchungshaft", r"Haftbefehl",
+        r"angeklagt", r"Anklageschrift", r"Strafbefehl\w*", r"tatverdächtig\w*", r"Tatverdacht", r"JVA",
+        r"Justizvollzugsanstalt", r"Häftling\w*", r"inhaftiert", r"verhaftet", r"U-Haft", r"Bewährungshelfer\w*",
+        r"Bewährungszeit", r"Maßregelvollzug", r"erkennungsdienstlich\w*", r"polizeibekannt", r"Strafanzeige\w*",
+        r"Selbstanzeige", r"Steuerstrafverfahren", r"Steuerhinterziehung", r"Steuerfahndung", r"Strafsachenstelle",
+        r"arrested", r"charged with", r"sentenced", r"indicted", r"on probation", r"on parole",
         r"criminal record", r"prior conviction\w*", r"convicted", r"previous convictions?",
     ]), 0.8, flags=I),
      # "verurteilt" only with a penalty in the same sentence: civil judgments "verurteilen" to pay or to vacate
@@ -625,11 +675,15 @@ ORGANIZATION_HYPHEN = RegexRecognizer(
     postprocess=_trim_hyphen_org,
 )
 
-_NAME = rf"[{_UPPER}](?:['’][{_UPPER}])?[{_LOWER}]+(?:-[{_UPPER}][{_LOWER}]+)?"
-_PARTICLE = r"(?:von der|van der|von|van|de la|de|zu|del)"
+# "O'Brien", "Dell'Aquila", "McAllister", "DiStefano", "Müller-Lüdenscheidt"; a name ends with its word, so an OCR
+# error inside it ("MüIler") never leaves the rest of the word standing.
+_NAME = (rf"(?:[{_UPPER}][{_LOWER}]{{0,3}}['’])?[{_UPPER}][{_LOWER}]+(?:[{_UPPER}][{_LOWER}]+)?"
+         rf"(?:-[{_UPPER}][{_LOWER}]+)?(?!\w)")
+_PARTICLE = r"(?:von der|van der|von|van|v\.|de la|de los|de|zu|del|da|dos|al|el|bin|binti|ibn|abu|y)"
 # Name words on one line: "Dr. Vogt\nRichterin am Amtsgericht" is no name "Vogt Richterin".
 _FULL_NAME = rf"{_NAME}(?:[  ](?:{_PARTICLE}[  ])?{_NAME}){{0,2}}"
-_TITLES = (r"(?:(?:Dr\.|Prof\.|Dipl\.-[A-Za-z]+\.?|med\.|dent\.|jur\.|phil\.|rer\.\s?nat\.|habil\.|h\.\s?c\.|mult\.)"
+_TITLES = (r"(?:(?:Dr\.|Prof\.|Dipl\.-[A-Za-z]+\.?|med\.|dent\.|jur\.|phil\.|rer\.\s?nat\.|habil\.|h\.\s?c\.|mult\.|"
+           r"Mag\.(?:a)?|MMag\.|DI|DDr\.|Ing\.|Dkfm\.|KR|OStR|Hofrat|lic\.\s?(?:iur|oec|phil)\.|iur\.)"
            r"\s)*")
 
 ROLE_TERMS: dict[str, str] = {
@@ -664,7 +718,7 @@ ROLE_TERMS: dict[str, str] = {
     r"[Jj]udge": "judge",
     r"[Ee]mployee": "employee",
 }
-_HONORIFICS = r"Herrn?|Frau|Hr\.|Fr\.|Mr\.|Mrs\.|Ms\.|Mx\.|Dr\.|Prof\."
+_HONORIFICS = r"Herrn?|Frau|Hr\.|Fr\.|Mr\.?|Mrs\.?|Ms\.?|Mx\.?|Dr\.|Prof\."
 _ROLE_ALT = "|".join(ROLE_TERMS)
 _ROLE_LOOKUP = [(re.compile(rf"^(?:{k})$"), r) for k, r in ROLE_TERMS.items()]
 
@@ -681,6 +735,10 @@ NAME_STOPWORDS = {
     "Mandantschaft", "Gegenseite", "Gegner", "Verfahren", "Strafverfahren", "Ermittlungsverfahren", "Akte",
     # Academic titles before an initial ("Prof. Dr. G. Wołowiec", "Dr. phil. Benali"): never the name itself.
     "Dr", "Prof", "Dipl",
+    # Relatives and professions between a cue and a name ("namens Ihrer Halbschwester Irina Weller"), second run.
+    "Ihrer", "Seiner", "Meiner", "Halbschwester", "Halbbruder", "Schwester", "Bruder", "Neffe", "Nichte", "Enkel",
+    "Enkelin", "Onkel", "Tante", "Witwe", "Witwer", "Notar", "Notarin", "Steuerberater", "Steuerberaterin",
+    "Nachlasspfleger", "Miterbe", "Miterbin", "Nacherbe", "Rechtsanwältin", "Statement", "Gefangener", "Gefangene",
 }
 
 
@@ -1113,7 +1171,60 @@ PROFILE_URL = RegexRecognizer(
 CHAT_SPEAKER = RegexRecognizer(
     "chat_speaker", E.PERSON,
     [Pattern(r"(?m)\[\d{1,2}:\d{2}(?::\d{2})?\]\s?(?P<v>[A-Za-zÄÖÜäöüß][\w.\-]{1,30}(?:\s[A-Za-zÄÖÜäöüß][\w.\-]{1,30})?):",
-             0.75, group="v")],
+             0.75, group="v"),
+     # WhatsApp exports with the date ("[05.06.24, 21:00:01] Ole:", Android "05.06.24, 21:00 - Ole K.:"); an emoji may
+     # follow the name ("Lukas 🎸:").
+     Pattern(r"(?m)^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s\d{1,2}:\d{2}(?::\d{2})?\]?\s?(?:-\s)?"
+             r"(?P<v>[^\W\d_][\w.'’\-]{0,30}(?:\s[^\W\d_][\w.'’\-]{0,30}){0,2})[^\w:\n]{0,4}:", 0.75, group="v"),
+     # Teams and Slack headers: "Okonkwo, Chidi 10:44", "jasmin.oberhuber  11:03 AM".
+     Pattern(r"(?m)^(?P<v>[A-ZÄÖÜ][\w'’-]+,\s[A-ZÄÖÜ][\w'’-]+)[ \t]+\d{1,2}:\d{2}(?:\s?[AP]M)?[ \t]*$", 0.75, group="v"),
+     Pattern(r"(?m)^(?P<v>[a-z][a-z'-]+\.[a-z][a-z'-]+)[ \t]+\d{1,2}:\d{2}(?:\s?[AP]M)?[ \t]*$", 0.7, group="v")],
+    checksum=False,
+)
+
+# Mail headers, invitations and address lists: "Cc: Oltmanns, Frauke <f.o@x.de>; Hesselbach, Till", "Teilnehmer:
+# Vollmer, Gernot", and every display name before an address ("Svenja Lorbeer-Kantig <s.l@x.de>", "CN=Fenja Rautenberg").
+_LIST_LABEL = (r"(?:Von|An|Cc|CC|Bcc|BCC|From|To|Teilnehmer(?:in|innen)?|Organisator(?:in)?|Erforderlich|Optional|"
+               r"Antwort an|Im Auftrag von|Gesendet von|Reply-To|Attendees|Required|Zeugen|Beteiligte)")
+_INVERTED = rf"{_NAME},\s{_NAME}(?:\s{_NAME})?"
+
+
+class HeaderNameRecognizer:
+    name = "person_header"
+    languages: frozenset[str] = frozenset()
+    _line = re.compile(rf"(?m)^[ \t>]*{_LIST_LABEL}\s?:[ \t]*(?P<list>[^\n]+)$")
+    _item = re.compile(rf"\"?(?P<v>{_INVERTED})\"?")
+    _display = re.compile(rf"(?:\"(?P<q>{_INVERTED})\"|(?P<n>{_FULL_NAME}))[ \t]?<[^@\s<>]+@[^\s<>]+>")
+    _cn = re.compile(r"\bCN=\"?(?P<v>[^;:\"\n]{3,60}?)\"?(?=[;:])")
+
+    def analyze(self, text: str, language: str) -> Iterable[Detection]:
+        for line in self._line.finditer(text):
+            offset = line.start("list")
+            for part in re.finditer(r"[^;]+", line.group("list")):
+                m = self._item.match(part.group(0).strip())
+                if m:
+                    start = offset + part.start() + part.group(0).index(m.group("v"))
+                    yield make_detection(E.PERSON, Category.PERSONAL_DATA, start, start + len(m.group("v")),
+                                         m.group("v"), 0.8, self.name)
+        for m in self._display.finditer(text):
+            group = "q" if m.group("q") else "n"
+            if m.group(group).split()[0] not in NAME_STOPWORDS:
+                yield make_detection(E.PERSON, Category.PERSONAL_DATA, m.start(group), m.end(group), m.group(group),
+                                     0.8, self.name)
+        for m in self._cn.finditer(text):
+            yield make_detection(E.PERSON, Category.PERSONAL_DATA, m.start("v"), m.end("v"), m.group("v"), 0.75,
+                                 self.name)
+
+
+HEADER_NAMES = HeaderNameRecognizer()
+
+# Aliases and nicknames in criminal files and chats: alias "Bocki", genannt „Bulle", a.k.a. Messer-Jo.
+ALIAS_NAMES = RegexRecognizer(
+    "person_alias", E.PERSON,
+    [Pattern(r"(?<![\w-])(?<!oben )(?<!unten )(?<!so )(?<!zuvor )(?<!bereits )(?:alias|genannt|a\.k\.a\.|Spitzname:?|"
+             r"Rufname:?|Kampfname:?)\s*[„\"»‚']?(?P<v>[A-ZÄÖÜ][\w-]{1,25}(?:\s[A-ZÄÖÜ][\w-]+)?)[\"“”«‘']?", 0.75,
+             group="v")],
+    validator=lambda x: x.split()[0] not in NAME_STOPWORDS,
     checksum=False,
 )
 
@@ -1273,10 +1384,32 @@ _KIN = (r"(?i:(?:mein|meine|meinem|meinen|meiner|unser|unsere|unserem|unseren|un
         r"partnerin|lebensgefährte|lebensgefährtin|verlobte[rn]?|enkel|enkelin|neffe|nichte|cousin|cousine|onkel|tante|"
         r"schwager|schwägerin|schwiegermutter|schwiegervater|schwiegersohn|schwiegertochter|stiefsohn|stieftochter|"
         r"kollege|kollegin|chef|chefin|nachbar|nachbarin|kleine|kleiner|große|großer|älteste|ältester|jüngste|jüngster))")
+# Family law and asylum files name relatives without "mein": "den Sohn Kevin-Luca", "dessen Mutter Chen-Liu Meihua",
+# "Oma Fatima", "Kind Lasse Petersen-Jöns". Capitalised kin word and name, so "der Sohn des Klägers" stays.
+_KIN_WORD = (r"(?:Kind|Sohn|Tochter|Bruder|Schwester|Halbbruder|Halbschwester|Zwillingsbruder|Zwillingsschwester|Mutter|"
+             r"Vater|Großmutter|Großvater|Oma|Opa|Enkel|Enkelin|Neffe|Nichte|Onkel|Tante|Cousin|Cousine|Pflegekind|"
+             r"Pflegesohn|Pflegetochter|Adoptivsohn|Adoptivtochter|Stiefsohn|Stieftochter|Stiefvater|Stiefmutter|Ehemann|"
+             r"Ehefrau|Ehegatte|Ehegattin|Lebensgefährte|Lebensgefährtin|Witwe|Witwer|Verlobte[rn]?)")
+_KIN_DET = (r"(?:der|die|das|den|dem|des|dessen|deren|ihr|ihre|ihrem|ihren|ihrer|sein|seine|seinem|seinen|seiner|"
+            r"ein|eine|einen|einem)")
 KIN_NAMES = RegexRecognizer(
     "person_kin", E.PERSON,
-    [Pattern(rf"(?<![\w-]){_KIN}\s+(?P<v>{_CHAT_NAME}(?:\s{_NAME})?)(?![\w-])", 0.7, group="v")],
+    [Pattern(rf"(?<![\w-]){_KIN}\s+(?P<v>{_CHAT_NAME}(?:\s{_NAME})?)(?![\w-])", 0.7, group="v"),
+     Pattern(rf"(?<![\w-])(?:(?i:{_KIN_DET})\s)?{_KIN_WORD}\s(?P<v>{_NAME}(?:\s{_NAME})?)", 0.7, group="v"),
+     # Salutation in lower case: "der frau brandstätter", "hr. pohlmann".
+     Pattern(r"(?<![\w-])(?i:herrn?|frau|hr\.|fr\.)\s(?P<v>[a-zäöüß][a-zäöüß'’]{2,}(?:-[a-zäöüß]{2,})?)(?![\w-])", 0.7,
+             group="v")],
     validator=lambda x: _chat_name_ok(x) and not (len(x.split()) > 1 and _plain_word(x.split()[1])),
+    checksum=False,
+)
+
+# A child's first name with its age: "Finn (9) und Paula (6)", "Leonie (12 J.)", "Leon Haddad (6 J.)". Without "J."
+# only a short word and an age up to 18: patents number their parts the same way ("Antriebseinrichtung (2)").
+AGE_NAMES = RegexRecognizer(
+    "person_age", E.PERSON,
+    [Pattern(rf"(?<![\w-])(?P<v>{_NAME}(?:\s{_NAME})?)\s?\(\d{{1,2}}\s?(?:J\.|J|Jahre(?: alt)?)\)", 0.7, group="v"),
+     Pattern(rf"(?<![\w-])(?P<v>{_NAME})\s?\((?:[1-9]|1[0-8])\)", 0.65, group="v")],
+    validator=lambda x: _chat_name_ok(x) and len(x.split()[0]) <= 10,
     checksum=False,
 )
 
@@ -1373,7 +1506,7 @@ def builtin_recognizers() -> list:
         LICENSE_PLATE, PERSON_FIELD, SIGNATURE, TABLE_NAMES, JSON_FIELDS, HANDLE, PROFILE_URL, BIRTH_NAME, MONEY_WORDS, CARD_DETAILS, PASSWORD,
         LOWER_ADDRESS, CHAT_SPEAKER, ADDRESS_FIELD, FOREIGN_ADDRESS, IP_ADDRESS,
         MAC_ADDRESS, OBFUSCATED_EMAIL, BIC_CONTEXT, PLATE_CONTEXT, LOWER_STREET, CHAT_NAMES, KIN_NAMES, PARTY_NAMES,
-        BIRTH_PLACE, TEMPORAL_PHRASE,
+        BIRTH_PLACE, TEMPORAL_PHRASE, HEADER_NAMES, ALIAS_NAMES, AGE_NAMES,
         NUMBER,
     ]
 

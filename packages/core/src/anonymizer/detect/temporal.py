@@ -34,7 +34,7 @@ _ORD_W = (r"(?:erste|zweite|dritte|vierte|fünfte|sechste|siebte|achte|neunte|ze
           r"\w{1,12}zehnte|\w{0,12}(?:zwanzig|dreißig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig|hundert)ste)[nrsm]?")
 _CARD_W = (r"(?:ein|eine|einem|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|\w{1,12}zehn|"
            r"\w{0,12}(?:zwanzig|dreißig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig)|hundert)")
-_MONTH = (r"(?:Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|"
+_MONTH = (r"(?:Januar|Jänner|Februar|Feber|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|"
           r"January|February|March|May|June|July|October|December)")
 _WDAY = (r"(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag|Monday|Tuesday|Wednesday|"
          r"Thursday|Friday|Saturday|Sunday)")
