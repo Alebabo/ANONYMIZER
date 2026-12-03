@@ -109,6 +109,20 @@ _EMPHASIS = re.compile(r"(?<![*\w])\*\*(?=[^\s*])|(?<=[^\s*])\*\*(?![*\w])|(?<![
 _LINK_OPEN = re.compile(r"\[(?=[^\]\n]{1,80}\]\()")
 _LINK_CLOSE = re.compile(r"(?<=[^\s\[])\](?=\()")
 _URL_SPACE = re.compile(r"(?<=[A-Za-zÄÖÜäöüß])%20(?=[A-Za-zÄÖÜäöüß])")
+# Percent-encoded UTF-8 in URLs and logs: "J%C3%BCrgen", "juergen.schaefer%40gmx.de".
+_PERCENT = re.compile(r"(?:%[0-9A-Fa-f]{2})+")
+
+
+def _percent_edits(view: str) -> list[tuple[int, int, str]]:
+    edits = []
+    for m in _PERCENT.finditer(view):
+        try:
+            decoded = bytes.fromhex(m.group(0).replace("%", "")).decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        if decoded.isprintable() and decoded != " ":
+            edits.append((m.start(), m.end(), decoded))
+    return edits
 _SPACED = re.compile(r"(?<!\w)(?<!\s\w )[A-ZÄÖÜ](?: [a-zäöüßA-ZÄÖÜ]){3,}(?![\w])")
 _CAPS = re.compile(r"(?<![\w.])[A-ZÄÖÜ]{2,}(?:-[A-ZÄÖÜ]{2,})*\.?(?![\w])")
 _VOWEL = re.compile(r"[AEIOUÄÖÜY]")
@@ -207,6 +221,7 @@ _VIEW_PASSES = (
     lambda view: [(m.start(), m.end(), " " * len(m.group(0))) for m in _PICTO.finditer(view)],
     lambda view: [(m.start(), m.end(), unicodedata.normalize("NFKC", m.group(0))) for m in _WIDE.finditer(view)],
     _regex_edits(_EMPHASIS), _regex_edits(_LINK_OPEN), _regex_edits(_LINK_CLOSE, " "), _regex_edits(_URL_SPACE, " "),
+    _percent_edits,
     _spaced_edits, _caps_edits,
 )
 
@@ -474,6 +489,7 @@ def propagate_mentions(text: str, accepted: list[Detection]) -> list[Detection]:
     marked. Surnames are only propagated when they are unambiguous in the
     document (two different people called Mustermann -> no surname matches).
     """
+    out_orgs = _propagate_companies(text, accepted)
     persons = [d for d in accepted if d.entity_type == E.PERSON]
     full_names = {d.text for d in persons if " " in d.text}
     surname_owners: dict[str, set[str]] = defaultdict(set)
@@ -499,9 +515,11 @@ def propagate_mentions(text: str, accepted: list[Detection]) -> list[Detection]:
         if (len(tokens) > 1 and _FIRST_NAME.fullmatch(tokens[0]) and tokens[0] not in NAME_STOPWORDS
                 and _surname(name) is not None):
             first_owners[tokens[0]].add(name)
+    firsts: set[str] = set()
     for first, owners in first_owners.items():
         if len(owners) == 1 and first not in surname_owners:
             targets.setdefault(first, 0.6)
+            firsts.add(first)
     for value, confidence in targets.items():
         attrs = {"role": roles[value]} if value in roles else {}
         # Also the spelling used in a rubrum or signature block ("MAX MUSTERMANN").
@@ -517,11 +535,47 @@ def propagate_mentions(text: str, accepted: list[Detection]) -> list[Detection]:
             for m in re.finditer(rf"(?<![\w-]){pattern}(?:s|['’]s|(?<=[sxzß])['’])?(?![\w-])", text):
                 # After an article a single word is the noun, not the person: "nach dem Sommer", "der Richter am
                 # Amtsgericht" next to a "Frau Sommer" or "Herr Richter".
-                if single and _ARTICLE_BEFORE.search(text, max(0, m.start() - 8), m.start()):
+                # A first name keeps it in speech ("hier is der Gerd") unless it is a noun as well ("der Rose").
+                if single and _ARTICLE_BEFORE.search(text, max(0, m.start() - 8), m.start()) and not (
+                        value in firsts and value not in _nouns()):
+                    continue
+                # A genitive of a surname that is also a noun is the noun: "des Richters Knoll" next to "Herr Richter".
+                if single and len(m.group(0)) > len(value) and value in _nouns():
                     continue
                 out.append(make_detection(E.PERSON, Category.PERSONAL_DATA, m.start(), m.end(), m.group(0),
                                           confidence, "person_propagation", attributes=attrs))
+    return out + out_orgs
+
+
+_COMPANY_FORM = re.compile(r"\s(?:GmbH(?:\s&\sCo\.\sKG)?|AG|SE|KG|KGaA|OHG|GbR|UG|eG|Ltd\.?|LLC|LLP|Inc\.|B\.V\.|"
+                           r"S\.à\s?r\.l\.|S\.A\.|Oyj?|AB|ApS|A/S)\b.*$")
+
+
+def _propagate_companies(text: str, accepted: list[Detection]) -> list[Detection]:
+    """"Trevanto GmbH ... Trevanto zahlt": the distinctive first word of a company with a legal form names the company
+    on its own later in the document. Ordinary words ("Deutsche", "Bau", "Holding") are no such name."""
+    from anonymizer.detect.ner import common_nouns, common_words  # noqa: PLC0415
+
+    heads: set[str] = set()
+    for d in accepted:
+        if d.entity_type != E.ORGANIZATION or not _COMPANY_FORM.search(d.text):
+            continue
+        head = d.text.split()[0].strip(",")
+        if (len(head) >= 4 and head[0].isupper() and head.isalpha() and head not in NAME_STOPWORDS
+                and head not in common_nouns() and head.lower() not in common_words()):
+            heads.add(head)
+    out: list[Detection] = []
+    for head in heads:
+        for m in re.finditer(rf"(?<![\w-]){re.escape(head)}(?:s|['’]s)?(?![\w-])", text):
+            out.append(make_detection(E.ORGANIZATION, Category.PERSONAL_DATA, m.start(), m.end(), m.group(0), 0.6,
+                                      "organization_propagation"))
     return out
+
+
+def _nouns() -> frozenset[str]:
+    from anonymizer.detect.ner import common_nouns  # noqa: PLC0415
+
+    return common_nouns()
 
 
 _FIRST_NAME = re.compile(r"[A-ZÄÖÜ][a-zäöüßéèáàçğşı]{2,}(?:-[A-ZÄÖÜ][a-zäöüß]+)?")
@@ -588,8 +642,17 @@ def assign_refs(detections: list[Detection]) -> list[Detection]:
                 return next(iter(owners))
         return name
 
+    # "Trevanto" and "Trevanto's" after "Trevanto GmbH" are the same company (see _propagate_companies).
+    companies: dict[str, str] = {}
+    for det in detections:
+        if det.entity_type == E.ORGANIZATION and _COMPANY_FORM.search(det.text):
+            companies.setdefault(det.text.split()[0].strip(","), _squash(det.text))
+
     def canonical(det: Detection) -> str:
-        return person_key(det) if det.entity_type == E.PERSON else _squash(det.text)
+        if det.entity_type == E.PERSON:
+            return person_key(det)
+        short = re.sub(r"(?:s|['’]s)$", "", det.text)
+        return companies.get(det.text) or companies.get(short) or _squash(det.text)
 
     counters: dict[str, int] = defaultdict(int)
     refs: dict[tuple[str, str], str] = {}

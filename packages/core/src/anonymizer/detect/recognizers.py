@@ -578,7 +578,10 @@ _LEGAL_FORMS = (
     r"(?:GmbH|AG|SE|UG \(haftungsbeschränkt\)) & Co\.? (?:KGaA|KG|OHG)|GmbH & atypisch [Ss]till|"
     r"gGmbH|GmbH|mbH|AG|KGaA|KG|OHG|GbR|EWIV|PartG mbB|PartGmbB|PartG|UG \(haftungsbeschränkt\)|UG|"
     r"e\.\s?V\.|e\.\s?K(?:fm|fr)?\.|eG|SE|Aktiengesellschaft|Kommanditgesellschaft|"
-    r"Inc\.|Ltd\.|LLC|LLP|PLC|plc|Corp\.|B\.\s?V\.|N\.\s?V\.|S\.\s?A\.|S\.p\.A\.|Co\.? KG|Co\.? OHG"
+    r"Inc\.|Ltd\.|LLC|LLP|PLC|plc|Corp\.|B\.\s?V\.|N\.\s?V\.|S\.\s?A\.|S\.p\.A\.|Co\.? KG|Co\.? OHG|"
+    # Foreign forms from M&A and asylum files (second red-team run); Austrian and Swiss ones too.
+    r"S\.à\s?r\.l\.|S\.a\.r\.l\.|Sàrl|SCSp|SCS(?: SICAV(?:-RAIF)?)?|SICAV(?:-RAIF)?|[Ss]p\. z o\.o\.|s\.r\.o\.|a\.s\.|"
+    r"Oyj?|ApS|A/S|S\.r\.l\.|S\.L\.|S\.A\.S\.|SAS|Kft\.|d\.o\.o\.|e\.\s?U\.|KEG|reg\. Gen\.m\.b\.H\."
 )
 # Attached with a hyphen: "Hartmann-GmbH", "X-EWIV", "Wójcik Kondensatoren-GmbH", "Mansour-Gruppe", "VW-Konzern".
 _HYPHEN_FORMS = (
@@ -757,7 +760,7 @@ NAME_STOPWORDS = {
     # Relatives and professions between a cue and a name ("namens Ihrer Halbschwester Irina Weller"), second run.
     "Ihrer", "Seiner", "Meiner", "Halbschwester", "Halbbruder", "Schwester", "Bruder", "Neffe", "Nichte", "Enkel",
     "Enkelin", "Onkel", "Tante", "Witwe", "Witwer", "Notar", "Notarin", "Steuerberater", "Steuerberaterin",
-    "Nachlasspfleger", "Miterbe", "Miterbin", "Nacherbe", "Rechtsanwältin", "Statement", "Gefangener", "Gefangene",
+    "Nachlasspfleger", "Miterbe", "Miterbin", "Nacherbe", "Rechtsanwältin", "Statement", "Richters", "Richterinnen", "Vorsitzenden", "Gefangener", "Gefangene",
 }
 
 
@@ -989,7 +992,9 @@ LABELLED_IDS = [
         Pattern(r"\b(?:Skype|Discord|Steam(?:-ID)?|Nick(?:name)?|Gamertag|Threema(?:-ID)?|Telegram|Xbox|PSN|Twitch|"
                 r"Snapchat|Signal)\s?[:=]\s?(?P<v>@?[A-Za-z][\w.\-]{2,39})(?![\w/-])", 0.8, group="v"),
         # Log and URL parameters: "user=jmeier", "uid=tkraus".
-        Pattern(r"(?<![\w-])(?i:user(?:name)?|login|uid|benutzer)=(?P<v>[A-Za-z][\w.\-]{2,39})(?![\w/-])", 0.8, group="v")],
+        Pattern(r"(?<![\w-])(?i:user(?:name)?|login|uid|benutzer)[ \t]*=[ \t]*(?P<v>[A-Za-z][\w.\-]{2,39})(?![\w/-])", 0.8,
+                group="v"),
+        Pattern(r"(?m)^\S+ \S+ (?P<v>[A-Za-z][\w.\-]{1,39}) \[\d{1,2}/\w{3}/\d{4}:", 0.8, group="v")],
         validator=v.looks_like_handle, checksum=False),
     _labelled("health_insurance_label", "health_insurance_number",
               r"\b(?:Krankenversichertennummer|Krankenversicherungsnummer|KVNR=?|Versicherten-?Nr\.?|Krankenversicherten-Nr\.?|"
@@ -1081,7 +1086,7 @@ _FIELD_WORDS = {"Vorname", "Nachname", "Name", "Familienname", "Mit", "Bitte", "
                 "Datum", "Betreff", "Telefon", "Adresse", "Anschrift", "Geburtsdatum", "Kundennummer", "Herr", "Frau"}
 PERSON_FIELD = RegexRecognizer(
     "person_field", E.PERSON,
-    [Pattern(rf"(?<![\w-])(?:{_PERSON_FIELD})\s?[:=]\s?(?P<v>{_FULL_NAME})(?![\w-])", 0.75, group="v"),
+    [Pattern(rf"(?<![\w-])(?:{_PERSON_FIELD})\s?[:=]\s?[\"']?(?P<v>{_FULL_NAME})(?![\w-])", 0.75, group="v"),
      Pattern(rf"(?<![\w-])(?:Vorname|Nachname|Familienname)\s(?P<v>{_NAME})(?![\w-])", 0.75, group="v"),
      # lower case or foreign letters after the colon ("von: senna-myrthe amalrada-dekker", "Navn: Христо Живков")
      Pattern(r"(?<![\w-])(?:von|an|Von|An|Name|Navn|name|Vorname|Nachname|Patient(?:in)?|Kunde|Kundin)\s?:\s?"
@@ -1121,7 +1126,10 @@ class TableNameRecognizer:
     _header_word = re.compile(r"^(?:(?:vor|nach|familien|kunden|full|first|last|user|display|contact|kontakt)[ _-]?)?"
                               r"(?:name|vorname|nachname)$|^(?:kunde|kundin|verantwortlich|bearbeiter(?:in)?|mitarbeiter(?:in)?|"
                               r"inhaber(?:in)?|ansprechpartner(?:in)?|patient(?:in)?|firstname|lastname|fullname|"
-                              r"teilnehmer(?:in)?|empfänger(?:in)?|absender(?:in)?)$", I)
+                              r"teilnehmer(?:in)?|empfänger(?:in)?|absender(?:in)?|mandant(?:in)?|gegner(?:in)?|kläger(?:in)?|"
+                              r"beklagte[rn]?|zeuge|zeugin|mieter(?:in)?|vermieter(?:in)?|eigentümer(?:in)?|bewohner(?:in)?|"
+                              r"partei|vorgesetzte[rn]?|manager(?:in)?|supervisor|teamleit(?:er|erin|ung)|sachbearbeiter(?:in)?|"
+                              r"gesellschafter(?:in)?|geschäftsführer(?:in)?|erbe|erbin|kind|ehegatte|ehegattin)$", I)
 
     def analyze(self, text: str, language: str) -> Iterable[Detection]:
         lines = text.split("\n")
@@ -1130,8 +1138,14 @@ class TableNameRecognizer:
             starts.append(pos)
             pos += len(line) + 1
         for i, line in enumerate(lines):
-            delim = next((d for d in (";", "|", "\t", ",") if line.count(d) >= 2), None)
+            # Two columns are enough when the next row has the same shape ("Name,Telefon").
+            delim = next((d for d in (";", "|", "\t", ",") if line.count(d) >= 2), None) or next(
+                (d for d in (";", "|", "\t", ",") if line.count(d) == 1 and i + 1 < len(lines)
+                 and lines[i + 1].count(d) == 1), None)
             if delim is None:
+                continue
+            # A header opens the table: a row after another row of the same shape is data ("| 1 | X | Zeuge |").
+            if i and lines[i - 1].count(delim) == line.count(delim) and lines[i - 1].strip():
                 continue
             cells = [c.strip().strip('"').strip() for c in line.split(delim)]
             cols = [j for j, c in enumerate(cells) if self._header_word.match(c)]
@@ -1141,7 +1155,7 @@ class TableNameRecognizer:
                 row = lines[k]
                 if row.count(delim) < line.count(delim) - 1 or not row.strip():
                     break
-                parts, off = row.split(delim), 0
+                parts, off = _split_cells(row, delim), 0
                 for j, cell in enumerate(parts):
                     value = cell.strip().strip('"').strip()
                     if j in cols and value and re.fullmatch(r"[^\W\d_][^\W\d_ .,'’-]*(?:[ .,'’-]+[^\W\d_][^\W\d_'’-]*){0,3}\.?",
@@ -1150,6 +1164,23 @@ class TableNameRecognizer:
                         yield make_detection(E.PERSON, Category.PERSONAL_DATA, start, start + len(value), value, 0.7,
                                              self.name)
                     off += len(cell) + len(delim)
+
+
+def _split_cells(row: str, delim: str) -> list[str]:
+    """Cells of a row; a delimiter inside double quotes ("Brettschneider, Ulrike") does not split."""
+    if '"' not in row:
+        return row.split(delim)
+    cells, cell, quoted = [], [], False
+    for ch in row:
+        if ch == '"':
+            quoted = not quoted
+        if ch == delim and not quoted:
+            cells.append("".join(cell))
+            cell = []
+        else:
+            cell.append(ch)
+    cells.append("".join(cell))
+    return cells
 
 
 TABLE_NAMES = TableNameRecognizer()
@@ -1161,21 +1192,31 @@ class JsonFieldRecognizer:
 
     name = "json_field"
     languages: frozenset[str] = frozenset()
-    _field = re.compile(r'"(?P<k>[A-Za-z_][\w-]{0,40})"\s*:\s*"(?P<v>[^"\\\n]{1,80})"')
+    _field = re.compile(r'\\?"(?P<k>[A-Za-z_][\w-]{0,40})\\?"\s*:\s*\\?"(?P<v>[^"\\\n{\[][^"\\\n]{0,79})\\?"')
+    # key="value" and key='value' in logs, URLs and SQL ("customer=\"Petra Kühn\"", "nachname='Grabowski'")
+    _assign = re.compile(r"(?<![\w-])(?P<k>[A-Za-z_][\w-]{0,40})\s?=\s?(?P<q>[\"'])(?P<v>[^\"'\n]{1,80})(?P=q)")
+    # XML elements: "<surname>Tegeler</surname>", "<cbc:Name>…</cbc:Name>"
+    _xml = re.compile(r"<(?:\w+:)?(?P<k>[A-Za-z_][\w-]{0,40})>(?P<v>[^<>\n]{1,80})</(?:\w+:)?(?P=k)>")
+    # {"key": "Vorname", "value": "Ingeborg"}
+    _kv = re.compile(r'"(?:key|label|field|name)"\s*:\s*"(?P<k>[^"\n]{1,40})"\s*,\s*"(?:value|wert|val)"\s*:\s*"(?P<v>[^"\\\n]{1,80})"')
     _keys = {
         E.PERSON: {"firstname", "lastname", "fullname", "name", "vorname", "nachname", "familienname", "givenname",
                    "surname", "familyname", "customername", "contactname", "displayname", "kundenname", "kunde",
-                   "ansprechpartner", "author", "owner", "inhaber", "patient", "patientname", "middlename"},
+                   "ansprechpartner", "author", "owner", "inhaber", "patient", "patientname", "middlename",
+                   "vorgesetzter", "vorgesetzte", "manager", "supervisor", "teamleiter", "sachbearbeiter", "customer",
+                   "client", "mandant", "gegner", "kläger", "beklagter", "zeuge", "mieter", "vermieter", "erbe"},
         E.ADDRESS: {"street", "strasse", "straße", "address", "adresse", "addressline", "addressline1", "addressline2",
-                    "streetaddress", "anschrift", "wohnanschrift"},
+                    "streetaddress", "anschrift", "wohnanschrift", "line1", "addressline1", "addresslineone"},
         E.LOCATION: {"city", "ort", "stadt", "town", "wohnort", "geburtsort", "placeofbirth"},
         "username": {"username", "login", "loginname", "benutzername", "nutzername", "user", "handle", "nickname"},
     }
     _name_value = re.compile(r"[^\W\d_][^\W\d_'’.-]*(?:[ '’.-]+[^\W\d_][^\W\d_'’-]*){0,3}\.?")
 
     def analyze(self, text: str, language: str) -> Iterable[Detection]:
-        for m in self._field.finditer(text):
-            key = re.sub(r"[_-]", "", m.group("k")).casefold()
+        matches = [*self._field.finditer(text), *self._assign.finditer(text), *self._xml.finditer(text),
+                   *self._kv.finditer(text)]
+        for m in matches:
+            key = re.sub(r"[_\s-]", "", m.group("k")).casefold()
             kind = next((k for k, keys in self._keys.items() if key in keys), None)
             value = m.group("v").strip()
             if kind is None or not value or (kind in (E.PERSON, E.LOCATION) and not self._name_value.fullmatch(value)):
@@ -1185,6 +1226,93 @@ class JsonFieldRecognizer:
 
 
 JSON_FIELDS = JsonFieldRecognizer()
+
+
+class SqlInsertRecognizer:
+    name = "sql_insert"
+    languages: frozenset[str] = frozenset()
+    _insert = re.compile(r"(?i:INSERT\s+INTO)\s+[\w.`\"]+\s*\((?P<cols>[^)]{1,400})\)\s*(?i:VALUES)\s*(?P<rows>(?:\([^)]{1,800}\)\s*,?\s*)+)")
+    _row = re.compile(r"\(([^)]{1,800})\)")
+    _value = re.compile(r"'((?:[^'\n]|'')*)'|([^,\s][^,]*)")
+
+    def analyze(self, text: str, language: str) -> Iterable[Detection]:
+        for m in self._insert.finditer(text):
+            cols = [re.sub(r"[`\"\s_-]", "", c).casefold() for c in m.group("cols").split(",")]
+            kinds = [next((k for k, keys in JsonFieldRecognizer._keys.items() if c in keys), None) for c in cols]
+            if not any(kinds):
+                continue
+            for row in self._row.finditer(text, m.start("rows"), m.end("rows")):
+                for kind, v in zip(kinds, self._value.finditer(row.group(1))):
+                    if kind is None or v.group(1) is None or not v.group(1).strip():
+                        continue
+                    start = row.start(1) + v.start(1)
+                    yield make_detection(kind, DEFAULT_CATEGORIES.get(kind, Category.PERSONAL_DATA), start,
+                                         start + len(v.group(1)), v.group(1), 0.8, self.name)
+
+
+SQL_INSERT = SqlInsertRecognizer()
+
+# Code names of deals and matters: "Projekt Falke", "Project Nightingale", Deckname „Saphir". Every mention of the
+# name is replaced through the anonymizer's sweep.
+_PROJECT_STOP = {"Nord", "Süd", "Ost", "West", "Alpha", "Beta", "Phase", "Team", "Plan", "Planung", "Management"}
+PROJECT_NAME = RegexRecognizer(
+    "project_name", "project_name",
+    [Pattern(r"(?<![\w-])(?:Projekt|Project|Projektname|Codename|Code-Name|Deckname|Arbeitstitel|Transaktion|"
+             r"Operation)\s?:?\s+[„\"»‚'“]?(?P<v>[A-ZÄÖÜ][\w-]{2,25})[“\"«‘'”]?(?![\w-])", 0.75, group="v")],
+    validator=lambda x: x not in _PROJECT_STOP and not _plain_word(x),
+    checksum=False,
+)
+
+# Defined short names in contracts: "Trevanto GmbH (nachfolgend „Trevanto“)", "(im Folgenden "VFT")", "(hereinafter
+# "Kesselbrink")". A role ("Verkäuferin", "Seller", "die Gesellschaft") is no name.
+_DEFINED_ROLES = {"Verkäufer", "Verkäuferin", "Käufer", "Käuferin", "Gesellschaft", "Zielgesellschaft", "Parteien",
+                  "Partei", "Vertrag", "Seller", "Buyer", "Purchaser", "Company", "Target", "Parties", "Party",
+                  "Agreement", "Mieter", "Vermieter", "Auftraggeber", "Auftragnehmer", "Darlehensgeber",
+                  "Darlehensnehmer", "Garant", "Bürge", "Erwerber", "Veräußerer", "Investor", "Investoren"}
+
+
+class DefinedTermRecognizer:
+    name = "defined_term"
+    languages: frozenset[str] = frozenset()
+    _term = re.compile(r"\((?:nachfolgend|im Folgenden|nachstehend|hereinafter|hiernach)(?:\s(?:auch|kurz|als|"
+                       r"(?:referred to )?as|the|die|der|das))*\s*:?\s*[„\"“»'‚]?(?P<v>[A-ZÄÖÜ][\w&.+-]{1,30})"
+                       r"[“\"”«'‘]?\s?\)")
+    _legal = re.compile(rf"(?:{_LEGAL_FORMS})[^()]{{0,40}}$")
+    # "Tarifvertrag für die Beschäftigten der X GmbH (im Folgenden: LTV)" defines the agreement, not the company.
+    _document = re.compile(r"(?i:vertrag|vereinbarung|abkommen|satzung|bedingungen|ordnung|richtlinie|statut)\w*[^()]*$")
+
+    def analyze(self, text: str, language: str) -> Iterable[Detection]:
+        for m in self._term.finditer(text):
+            value = m.group("v").rstrip(".")
+            if value in _DEFINED_ROLES or _plain_word(value):
+                continue
+            # Only after a company with a legal form: in decisions "(im Folgenden: Antragsgegnerin)" names a role.
+            before = text[max(0, m.start() - 120):m.start()]
+            if not self._legal.search(before) or self._document.search(before):
+                continue
+            yield make_detection(E.ORGANIZATION, Category.PERSONAL_DATA, m.start("v"), m.start("v") + len(value), value, 0.75,
+                                 self.name)
+
+
+DEFINED_TERMS = DefinedTermRecognizer()
+
+# Names in their own script inside a Latin text: "احمد الحسيني", "Коваленко Олена", "王小明", "ፍሬሕይወት". Rules and the
+# German model see no capital letters there; one to four words of such a script stand for a name.
+_SCRIPT = r"[\u0600-\u06ff\u0750-\u077f\u0400-\u04ff\u0590-\u05ff\u1200-\u137f\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]"
+FOREIGN_SCRIPT_NAMES = RegexRecognizer(
+    "person_script", E.PERSON,
+    [Pattern(rf"(?<!\w){_SCRIPT}+(?:[ \u200c]{_SCRIPT}+){{0,3}}(?!\w)", 0.7)],
+    checksum=False,
+)
+
+# Dialect articles before a first name: "d'Vroni", "d’Rösle", "et Marieche", "dä Pitter".
+DIALECT_NAMES = RegexRecognizer(
+    "person_dialect", E.PERSON,
+    [Pattern(r"(?<![\w'’])(?:d['’]|[Ee]t\s|[Dd]ä\s)(?P<v>[A-ZÄÖÜ][a-zäöüß]{2,}(?:-[A-ZÄÖÜ][a-zäöüß]+)?)(?![\w-])", 0.7,
+             group="v")],
+    validator=lambda x: _chat_name_ok(x),  # defined further down
+    checksum=False,
+)
 
 # Handles without a label: "@hoang.lan", "@jonas_wbr_" (not inside an e-mail address), "tuning_vik94",
 # "tbrandner_81539" (lower case, one underscore, at least two digits; "Shipment_123456" is an identifier).
@@ -1548,7 +1676,7 @@ def builtin_recognizers() -> list:
         LICENSE_PLATE, PERSON_FIELD, SIGNATURE, TABLE_NAMES, JSON_FIELDS, HANDLE, PROFILE_URL, BIRTH_NAME, MONEY_WORDS, CARD_DETAILS, PASSWORD,
         LOWER_ADDRESS, CHAT_SPEAKER, ADDRESS_FIELD, FOREIGN_ADDRESS, IP_ADDRESS,
         MAC_ADDRESS, OBFUSCATED_EMAIL, BIC_CONTEXT, PLATE_CONTEXT, LOWER_STREET, CHAT_NAMES, KIN_NAMES, PARTY_NAMES,
-        BIRTH_PLACE, TEMPORAL_PHRASE, HEADER_NAMES, ALIAS_NAMES, AGE_NAMES,
+        BIRTH_PLACE, TEMPORAL_PHRASE, HEADER_NAMES, ALIAS_NAMES, AGE_NAMES, SQL_INSERT, PROJECT_NAME, DEFINED_TERMS, FOREIGN_SCRIPT_NAMES, DIALECT_NAMES,
         NUMBER,
     ]
 

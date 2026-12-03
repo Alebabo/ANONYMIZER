@@ -2,27 +2,27 @@
   "gretel": {
     "docs": 453,
     "seconds": 13.9,
-    "masked_recall": 0.833,
-    "sensitive_recall": 0.865,
-    "sensitive_found": 740,
+    "masked_recall": 0.838,
+    "sensitive_recall": 0.87,
+    "sensitive_found": 744,
     "sensitive_total": 855,
     "skipped_docs": 71,
     "masked_precision_lower_bound": 0.322,
     "labels": {
       "name": {
         "total": 418,
-        "masked": 0.866,
-        "typed": 0.823
+        "masked": 0.868,
+        "typed": 0.828
       },
       "company": {
         "total": 344,
-        "masked": 0.767,
-        "typed": 0.715
+        "masked": 0.776,
+        "typed": 0.718
       },
       "street_address": {
         "total": 206,
-        "masked": 0.782,
-        "typed": 0.733
+        "masked": 0.796,
+        "typed": 0.748
       },
       "date": {
         "total": 100,
@@ -158,10 +158,10 @@
   },
   "syntriq": {
     "docs": 687,
-    "seconds": 519.4,
+    "seconds": 42.9,
     "masked_recall": 0.99,
     "sensitive_recall": 0.99,
-    "sensitive_found": 7913,
+    "sensitive_found": 7914,
     "sensitive_total": 7991,
     "skipped_docs": 1,
     "masked_precision_lower_bound": 0.529,
@@ -265,7 +265,7 @@
   },
   "easyoctopus": {
     "docs": 176,
-    "seconds": 2.2,
+    "seconds": 1.1,
     "masked_recall": 0.98,
     "sensitive_recall": 0.978,
     "sensitive_found": 219,
