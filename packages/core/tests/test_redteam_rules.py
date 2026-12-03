@@ -237,7 +237,7 @@ def test_no_family_or_deal_false_positives(rules, text):
 
 @pytest.mark.parametrize("text, name", [
     ("Sophie möchte beim Papa wohnen.", "Sophie"),
-    ("Termin mit Svenja am Donnerstag.", "Svenja"),
+    ("Termin mit Greta am Donnerstag.", "Greta"),
     ("Hab Lukas vom Kindergarten abgeholt.", "Lukas"),
 ])
 def test_first_name_alone(rules, text, name):

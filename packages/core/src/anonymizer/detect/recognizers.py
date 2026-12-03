@@ -1762,12 +1762,16 @@ class FirstNameRecognizer:
             if nxt and not _plain_word(nxt.group(0).strip()):
                 continue
             prev = self._prev.search(text, max(0, m.start() - 30), m.start())
-            if prev and not _plain_word(prev.group(0).strip()) and prev.group(0).strip() not in NAME_STOPWORDS:
+            # A capitalised word before it makes a full name ("Albert René"), unless it only opens the sentence
+            # ("Hab Lukas vom Kindergarten abgeholt").
+            if prev and not _plain_word(prev.group(0).strip()) and prev.group(0).strip() not in NAME_STOPWORDS \
+                    and not _SENTENCE_OPEN.search(text, max(0, prev.start() - 3), prev.start()):
                 continue
             yield make_detection(E.PERSON, Category.PERSONAL_DATA, m.start(), m.end(), word, 0.6, self.name)
 
 
 FIRST_NAME = FirstNameRecognizer()
+_SENTENCE_OPEN = re.compile(r"(?:\A|[.!?:]\s+|\n\s*)\Z")
 
 # Parties of a matter: "Lindqvist ./. Hartmannsgruber", "Hans Meier ./. Petra Kurz", "In Sachen Wolf ./. Bach".
 _PARTY_SIDE = rf"(?:{_NAME}[ ])?{_NAME}"
