@@ -1,10 +1,10 @@
 {
   "gretel": {
     "docs": 453,
-    "seconds": 26.7,
-    "masked_recall": 0.834,
-    "sensitive_recall": 0.867,
-    "sensitive_found": 741,
+    "seconds": 13.9,
+    "masked_recall": 0.833,
+    "sensitive_recall": 0.865,
+    "sensitive_found": 740,
     "sensitive_total": 855,
     "skipped_docs": 71,
     "masked_precision_lower_bound": 0.322,
@@ -21,8 +21,8 @@
       },
       "street_address": {
         "total": 206,
-        "masked": 0.786,
-        "typed": 0.738
+        "masked": 0.782,
+        "typed": 0.733
       },
       "date": {
         "total": 100,
@@ -158,13 +158,13 @@
   },
   "syntriq": {
     "docs": 687,
-    "seconds": 79.9,
+    "seconds": 519.4,
     "masked_recall": 0.99,
     "sensitive_recall": 0.99,
     "sensitive_found": 7913,
     "sensitive_total": 7991,
     "skipped_docs": 1,
-    "masked_precision_lower_bound": 0.533,
+    "masked_precision_lower_bound": 0.529,
     "labels": {
       "PERSON": {
         "total": 2955,
@@ -174,7 +174,7 @@
       "ADDRESS": {
         "total": 1062,
         "masked": 0.999,
-        "typed": 0.991
+        "typed": 0.997
       },
       "EMAIL_ADDRESS": {
         "total": 960,
@@ -265,13 +265,13 @@
   },
   "easyoctopus": {
     "docs": 176,
-    "seconds": 2.1,
+    "seconds": 2.2,
     "masked_recall": 0.98,
     "sensitive_recall": 0.978,
     "sensitive_found": 219,
     "sensitive_total": 224,
     "skipped_docs": 0,
-    "masked_precision_lower_bound": 0.796,
+    "masked_precision_lower_bound": 0.794,
     "labels": {
       "PERSON": {
         "total": 32,
@@ -301,7 +301,7 @@
       "ADDRESS": {
         "total": 16,
         "masked": 1.0,
-        "typed": 0.5
+        "typed": 1.0
       },
       "PHONE": {
         "total": 16,

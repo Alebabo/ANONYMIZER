@@ -55,6 +55,11 @@ NER_STOPWORDS = {
     # Platforms and field labels that NER reads as organisations or names ("Skype: …", "Kto.", "Jahrgang 1961").
     "Twitter", "Instagram", "Skype", "WhatsApp", "Facebook", "LinkedIn", "Xing", "TikTok", "YouTube", "Discord", "Mobil",
     "Amex", "Kto", "Morbus", "Jahrgang", "Inhaber", "Inhaberin",
+    # Second red-team run: documents, places, tax and greeting words that NER takes for names.
+    "Aufenthaltstitel", "Duldungsbescheinigung", "Tazkira", "Heiratsregister", "Geburtenregister", "Sterberegister",
+    "Grüezi", "Grüsse", "Baba", "Debugge", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag",
+    "Sonntag", "Google",
+    "Microsoft", "Amazon", "eBay", "Escrow", "KiSt", "Krankentage", "Sportkurse", "Schatz", "Schatzi",
 }
 
 # Entity types whose text is a value (name, address, ...). Context words
@@ -87,7 +92,7 @@ def detect_language(text: str) -> str:
     if de == en:
         # Telegraphic German prompts ("Zusammenfassung Akte Brenninkmeyer.") have no function words; running the
         # English model on them as well only adds false names. Umlauts or German nouns decide for German.
-        return "de" if re.search(r"[äöüßÄÖÜ]|[A-ZÄÖÜ][a-zäöüß]+(?:ung|keit|heit|schaft|recht|vertrag|klage)", text) else "unknown"
+        return "de" if re.search(r"[äöüßÄÖÜ]|\b[A-ZÄÖÜ][a-zäöüß]+(?:ung|keit|heit|schaft|recht|vertrag|klage)\b", text) else "unknown"
     return "de" if de > en else "en"
 
 
@@ -160,6 +165,17 @@ def _caps_edits(view: str) -> list[tuple[int, int, str]]:
     return edits
 
 
+# Scans and PDF text: a word split at the line end ("Brecht-\nmann", "Kastanien-\nallee"), ligatures ("Hoﬀmann"),
+# replacement boxes inside a word ("Kl■ger"), page numbers between two halves of a sentence ("- 2 -", "Seite 2 von 5").
+_HYPHEN_BREAK = re.compile(r"(?<=[a-zäöüß])-[ \t]*\r?\n[ \t]*(?=[a-zäöüß])")
+_LIGATURE = re.compile("[\ufb00-\ufb06]")
+_BOX = re.compile(r"(?<=[^\W\d_])[■�\ufffd](?=[^\W\d_])")
+_PAGE_LINE = re.compile(r"[ \t]*\r?\n[ \t]*(?:-[ \t]*\d{1,4}[ \t]*-|Seite[ \t]+\d{1,4}(?:[ \t]+(?:von|/)[ \t]+\d{1,4})?)"
+                        r"[ \t]*\r?\n[ \t]*")
+# Emojis glued to a name ("❤️Annika❤️", "Lukas🎸") are blanked, same length.
+_PICTO = re.compile("[\U0001f000-\U0001faff\u2600-\u27bf\ufe0f\u200d]")
+
+
 def _regex_edits(regex: re.Pattern[str], repl: str | None = None):
     def edits(view: str) -> list[tuple[int, int, str]]:
         return [(m.start(), m.end(), repl if repl is not None else "") for m in regex.finditer(view)]
@@ -184,6 +200,11 @@ _VIEW_PASSES = (
     lambda view: [(m.start(), m.end(), "") for m in _INVISIBLE.finditer(view)],
     lambda view: [(m.start(), m.end(), "�") for m in _SURROGATE.finditer(view)],
     _homoglyph_edits,
+    lambda view: [(m.start(), m.end(), "") for m in _HYPHEN_BREAK.finditer(view)],
+    lambda view: [(m.start(), m.end(), unicodedata.normalize("NFKC", m.group(0))) for m in _LIGATURE.finditer(view)],
+    lambda view: [(m.start(), m.end(), "") for m in _BOX.finditer(view)],
+    lambda view: [(m.start(), m.end(), " ") for m in _PAGE_LINE.finditer(view)],
+    lambda view: [(m.start(), m.end(), " " * len(m.group(0))) for m in _PICTO.finditer(view)],
     lambda view: [(m.start(), m.end(), unicodedata.normalize("NFKC", m.group(0))) for m in _WIDE.finditer(view)],
     _regex_edits(_EMPHASIS), _regex_edits(_LINK_OPEN), _regex_edits(_LINK_CLOSE, " "), _regex_edits(_URL_SPACE, " "),
     _spaced_edits, _caps_edits,

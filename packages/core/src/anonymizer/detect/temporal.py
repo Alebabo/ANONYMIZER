@@ -25,7 +25,8 @@ ENTITY_TYPE = "date_indirect"
 _ANCHOR = re.compile(
     r"\b(?:geboren|geb\.|zur\s+Welt|Geburt\w*|Geburtstag\w*|Jahrgang|entbunden|(?:Mutter|Vater|Eltern)\s+geworden|"
     r"\w{0,20}[Hh]ochzeit\w*|geheiratet|verheiratet|getraut|trauen\s+lassen|Ehe\w*schließung|geschieden|Scheidung|"
-    r"\w{0,20}[Uu]nfall\w*|Sturz|gestürzt|verletzt|gekündigt|Kündigung|entlassen|Entlassung|eingestellt|Arbeitstag|"
+    r"\w{0,20}[Uu]nfall(?:s|es)?\b|Sturz|gestürzt|verletzt|verunglückt|gekündigt|Kündigung\b|entlassen|Entlassung\b|"
+    r"eingestellt|Arbeitstag|starb|gebrochen|erlitten|auf\s+die\s+Welt|Ja-Wort|"
     r"Diagnose|diagnostiziert|operiert|Operation|Herzinfarkt|Schlaganfall|erkrankt|verstorben|gestorben|Tod\b|"
     r"Todestag|eingeschult|Einschulung|Abitur|volljährig|\d+\s+(?:Jahre\s+alt|geworden)|(?:Jahre|Monate)\s+alt|"
     r"born|birthday|married|wedding|divorced|dismissed|fired|accident|diagnos\w+|died|passed\s+away)", I)
@@ -38,7 +39,7 @@ _MONTH = (r"(?:Januar|Jänner|Februar|Feber|März|April|Mai|Juni|Juli|August|Sep
           r"January|February|March|May|June|July|October|December)")
 _WDAY = (r"(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag|Monday|Tuesday|Wednesday|"
          r"Thursday|Friday|Saturday|Sunday)")
-_HOLIDAY = (r"(?:Heiligabend|Heiligen\s+Abend|Weihnacht\w*|Silvester\w*|Neujahr\w*|Oster\w*|Karfreitag|Gründonnerstag|"
+_HOLIDAY = (r"(?:Heiligabend|Heiligen\s+Abend|Weihnacht(?:en|sabend|stag|sfeiertag|snacht)?\b|Silvester\w*|Neujahr\w*|Oster(?:n|sonntag|montag|feiertage?n?)\b|Karfreitag|Gründonnerstag|"
             r"Pfingst\w*|Himmelfahrt|Fronleichnam|Rosenmontag|Fasching\w*|Karneval\w*|Allerheiligen|"
             r"Reformationstag|Tag\s+der\s+Deutschen\s+Einheit|Tag\s+der\s+Arbeit|Valentinstag|Muttertag|Vatertag|"
             r"Nikolaus\w*|Ramadan|Zuckerfest|Opferfest|Jom\s+Kippur|Rosch\s+ha-?Schana|Chanukka|Pessach|"
@@ -54,7 +55,7 @@ _ANNIVERSARY = r"(?:\d{1,3}\.|" + _ORD_W + r")\s+Jahrestag\w*"
 _NTH_BIRTHDAY = r"(?:\d{1,3}\.|" + _ORD_W + r")\s+Geburtstag|\d{1,3}(?:st|nd|rd|th)\s+birthday"
 _YEAR_WORDS = r"(?:neunzehnhundert|zweitausend)\w*"
 # Cores that are a date in disguise: enough on their own.
-_INDIRECT = re.compile(rf"\b(?:{_ANNIVERSARY}|{_NTH_BIRTHDAY}|{_HOLIDAY}|{_EVENT}|{_YEAR_WORDS})\b", I)
+_INDIRECT = re.compile(rf"\b(?:{_ANNIVERSARY}|{_NTH_BIRTHDAY}|{_HOLIDAY}|{_EVENT})\b", I)
 # Plain time words: only part of a phrase that holds an indirect core.
 _REL = (r"(?:vorgestern|gestern|übermorgen|heute\s+vor(?:\s+genau)?\s+(?:\d+|" + _CARD_W + r")\s+(?:Jahr|Monat|Woche|Tag)\w*|"
         r"(?:letzte|vergangene|vorige|kommende|nächste|diese)[nmrs]?\s+(?:Woche|Monats?|Jahr(?:es)?|Wochenende|"
@@ -62,7 +63,7 @@ _REL = (r"(?:vorgestern|gestern|übermorgen|heute\s+vor(?:\s+genau)?\s+(?:\d+|" 
         r"(?:vor|seit|nach|in)\s+(?:genau\s+|knapp\s+|fast\s+)?(?:\d+|" + _CARD_W + r")\s+(?:Jahr|Monat|Woche|Tag)\w*|"
         r"last\s+(?:week|month|year|" + _WDAY + r")|(?:\w{1,15}\s+)?(?:years?|months?|weeks?|days?)\s+ago)")
 _PLAIN = re.compile(rf"\b(?:{_REL}|{_ORD_W}\s+(?:{_MONTH}|{_WDAY})|(?:Anfang|Mitte|Ende)\s+{_MONTH})\b"
-                    r"|(?<!\d)(?:19|20)\d{2}(?!\d)", I)
+                    r"|(?<!\d)(?:19|20)\d{2}(?!\d)|\b" + _YEAR_WORDS + r"", I)
 _AGE = re.compile(rf"\b(?:\d{{1,3}}|{_CARD_W})\s+(?:Jahre|Monate)\s+alt\b", I)
 _FILL = (r"(?:am|an|im|in|der|des|dem|den|die|das|vom|von|nach|vor|seit|zum|zur|genau|im\s+Jahre?|des\s+Jahres|"
          r"Jahres|Jahr|Tag|Tage|Tages|Nacht|Morgen|Abend|Woche|Monats|ersten?|letzten?|zweiten?|"
@@ -72,7 +73,7 @@ _GAP = re.compile(r"(?:[\s,]*(?:" + _FILL + r")\b)*[\s,]*", I)
 _LEFT = re.compile(r"(?:\b(?:" + _FILL + r")[\s,]+)+$", I)
 _KEEP_HEAD = re.compile(r"(?:am|an|im|in|seit|vom|zum|zur|on|the)\s+", I)
 # A sentence does not end after a digit and a dot ("13. Jahrestag") or common abbreviations.
-_SENTENCE_END = re.compile(r"[!?\n]|(?<!\d)(?<!geb)(?<!Nr)(?<!Dr)(?<!Mr)(?<!Ms)(?<!Mrs)(?<!bzw)(?<!ca)\.(?=\s|$)")
+_SENTENCE_END = re.compile(r"[!?;\n]|(?<!\d)(?<!geb)(?<!Nr)(?<!Dr)(?<!Mr)(?<!Ms)(?<!Mrs)(?<!bzw)(?<!ca)\.(?=\s|$)")
 # The sentence speaks about a person: title, role, pronoun. Without one ("Weihnachten 1990 wurde die Firma
 # gegründet") nobody is identified.
 _PERSON = re.compile(

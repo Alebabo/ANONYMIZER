@@ -175,6 +175,10 @@ US_SSN = RegexRecognizer(
 _CAP = r"[A-ZÄÖÜ][a-zäöüß]+"
 _STREET_SUFFIX = r"(?:straße|strasse|str\.?|weg|platz|allee|gasse|ring|damm|ufer|chaussee|steig|stieg|pfad|markt|hof|höhe|halde|kamp)"
 _STREET_WORD = r"(?:Straße|Strasse|Str\.|Weg|Platz|Allee|Gasse|Ring|Damm|Ufer|Chaussee)"
+# Parking spaces and playgrounds are no streets ("Stellplatz 7", "Spielplatz 2").
+_NO_STREET = r"(?:Stell|Park|Spiel|Arbeits|Abstell|Tief|Sitz|Liege|Camping|Fest|Zelt|Steh|Sport)platz\b"
+# "12", "12a", "12 a", "12a-c", "3-7", "21/1", "47/3/12"
+_HOUSE_NO = r"\d{1,4}\s?[a-z]?(?:\s?[-–]\s?(?:\d{1,4}[a-z]?|[a-z]))?(?:/\d{1,3}){0,2}"
 # Capitalised function words that start the next sentence, never part of a city name or a file number.
 _SENTENCE_START = (r"(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einer|Es|Er|Sie|Wir|Ich|In|Im|Am|An|Auf|Aus|Bei|Mit|Nach|"
                    r"Von|Vom|Zu|Zum|Zur|Und|Für|Gegen|Wie|The|A|On|At|And|For)\b")
@@ -182,6 +186,8 @@ _SENTENCE_START = (r"(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einer|Es|Er|Sie|Wir|Ich
 # next sentence ("10115 Berlin\n\nIn der Sache") ends it.
 # A second capitalised word only with a hyphen, a particle or after a prefix ("Bad Kreuznach", "Halle an der Saale"):
 # "Amtsgericht Marion Seidelbast" is the court followed by a judge's name, and courts are sent unchanged.
+_NOT_CITY = (r"(?:Euro|EUR|Mitarbeiter\w*|Stück|Personen|Einwohner\w*|Tonnen|Kilometer|Jahre[n]?|Tage[n]?|"
+             r"Menschen|Nutzer\w*|Kunden|Fälle[n]?|Exemplare[n]?|Besucher\w*|Seiten|Mal|Uhr)\b")
 _DE_CITY = (rf"(?:(?:Bad|Sankt|St\.|Neu|Alt|Groß|Klein|Hohen|Bergisch|Schwäbisch|Hann\.)[ \t])?{_CAP}"
             rf"(?:-{_CAP}|[ \t](?:am|an der|im|a\.\s?d\.)[ \t]?(?!{_SENTENCE_START}){_CAP})?")
 
@@ -192,9 +198,9 @@ ADDRESS = RegexRecognizer(
             # Start only at a token start: with a plain \b every part of a long
             # hyphenated chain is a start and the scan becomes quadratic.
             # Streets named after people are hyphenated throughout ("Elzbieta-Rogge-Straße 329").
-            rf"(?<![\w-])(?:{_CAP}(?:-{_CAP})*{_STREET_SUFFIX}|{_CAP}(?:-{_CAP})+-{_STREET_WORD}"
+            rf"(?<![\w-])(?!{_NO_STREET})(?:{_CAP}(?:-{_CAP})*{_STREET_SUFFIX}|{_CAP}(?:-{_CAP})+-{_STREET_WORD}"
             rf"|{_CAP}(?:\s{_CAP})?\s{_STREET_WORD})"
-            rf"\s\d{{1,4}}\s?[a-z]?(?:/\d{{1,3}})?(?:,?\s+\d{{5}}[ \t]+{_DE_CITY})?(?!\w)",
+            rf"\s{_HOUSE_NO}(?:,?\s+\d{{5}}[ \t]+{_DE_CITY})?(?!\w)",
             0.85,
         ),
         Pattern(
@@ -202,7 +208,7 @@ ADDRESS = RegexRecognizer(
             rf"(?<![\w-])(?i:wohn\w{{0,6}}|lebt|leben|zieht|gezogen|anschrift|adresse|lage)[ ]?:?[ ]"
             rf"(?:(?i:jetzt|nun|seit \w+)[ ])?(?:in[ ](?=der |den ))?"
             rf"(?P<v>(?i:am|an der|an den|im|in der|in den|der|den|auf der|auf dem|zum|zur|hinter der|hinter dem|"
-            rf"unter den|vor dem)\s{_CAP}(?:[ -]{_CAP})?\s\d{{1,4}}\s?[a-z]?(?:/\d{{1,3}})?)(?!\w)",
+            rf"unter den|vor dem)\s{_CAP}(?:[ -]{_CAP})?\s{_HOUSE_NO})(?!\w)",
             0.75, group="v",
         ),
         Pattern(
@@ -210,10 +216,23 @@ ADDRESS = RegexRecognizer(
             # "Im Tal 3"). Only with postcode and city right after it, so "Im Jahr 2025" or "Am Ende 3
             # Wochen" never match. Separators include OCR and letterhead forms ("Am Wall 112 · 28195 Bremen").
             rf"(?<![\w-])(?:Am|An der|An den|Im|In der|In den|Auf der|Auf dem|Auf den|Zum|Zur|Hinter der|"
-            rf"Hinter dem|Unter den|Vor dem|Bei der|Beim)\s{_CAP}(?:[ -]{_CAP})?\s\d{{1,4}}\s?[a-z]?"
+            rf"Hinter dem|Unter den|Vor dem|Bei der|Beim)\s{_CAP}(?:[ -]{_CAP})?\s{_HOUSE_NO}"
             rf"(?:\s*[,·•|–-]\s*|\s+)\d{{5}}[ \t]+{_DE_CITY}(?!\w)",
             0.8,
         ),
+        Pattern(
+            # Streets without a street word, with postcode and city: "Rosenhang 3-7, 72762 Reutlingen",
+            # "Neuer Wall 54 | 20354 Hamburg", "Unterdorf 12, 6430 Schwyz" (4 digits only after a comma).
+            rf"(?<![\w-])(?![\w-]*{_STREET_SUFFIX}\s){_CAP}(?:[ -]{_CAP})?\s{_HOUSE_NO}(?:\s*[,·•|–]\s*(?:(?:A|CH|FL|D)-)?\d{{4,5}}|\s+\d{{5}})"
+            rf"[ \t]+(?!{_NOT_CITY}){_DE_CITY}(?!\w)",
+            0.75,
+        ),
+        Pattern(
+            # Streets named after a date or a place: "Straße des 17. Juni 112", "Platz der Republik 1".
+            r"(?<![\w-])(?:Straße|Platz|Allee|Ufer|Brücke)\s(?:des|der|am|an der)\s[^\n,;]{2,25}?\s\d{1,4}[a-z]?(?![\w.])",
+            0.75,
+        ),
+        Pattern(r"(?<![\w-])Postfach\s\d{1,3}(?:\s?\d{2,3}){0,3}(?![\w])", 0.8),
         Pattern(
             r"\b\d{1,5}\s(?:[A-Z][a-z]+\s){1,3}(?:Street|St\.|Avenue|Ave\.|Road|Rd\.|Lane|Ln\.|Boulevard|Blvd\.|Drive|Way|Place)"
             r"(?:,\s[A-Z][a-z]+(?:\s[A-Z][a-z]+)?(?:,\s[A-Z]{2}\s\d{5})?)?",
@@ -664,7 +683,7 @@ ORGANIZATION = RegexRecognizer(
     # Token-start lookbehind instead of \b keeps the scan linear on long
     # unbroken runs such as "1.000.000..." (see test_scan_scales_linearly).
     # Words separated by spaces only: a tab or line break ends the name (table cells, "Betrag\n01.10.\tBMW AG").
-    [Pattern(rf"(?<![\w&.'-])(?:{_ORG_TOKEN}[  ]){{1,4}}(?:{_LEGAL_FORMS})(?![\w])", 0.85)],
+    [Pattern(rf"(?<![\w&.'-]){_ORG_TOKEN}[  ](?:(?:{_ORG_TOKEN}|[&+])[  ]){{0,4}}(?:{_LEGAL_FORMS})(?![\w])", 0.85)],
     postprocess=_trim_org,
 )
 
@@ -922,7 +941,24 @@ LABELLED_IDS = [
               r"\b(?:Fall(?:nummer|-?Nr\.?|zahl)|FALLNUMMER=?|Patienten(?:akten)?(?:nummer|-?Nr\.?|kennung|-?ID|zeichen)|"
               r"Patienten-?ID|PIZ|Vorgangsnummer|Aufnahmenummer|Medical record number|MEDICAL_RECORD_NUMBER|MRN)"),
     _labelled("employee_number_label", "employee_number",
-              r"\b(?:Mitarbeiter(?:nummer|-?Nr\.?|-?ID|kennung)|Employee[- ]?(?:ID|No\.?|number)|Dienstausweis(?:e|nummer)?)"),
+              r"\b(?:Mitarbeiter(?:nummer|-?Nr\.?|-?ID|kennung)|Employee[- ]?(?:ID|No\.?|number)|Dienstausweis(?:e|nummer)?|"
+              r"Personal-Nr\.?|Pers\.-?Nr\.?|PNr\.?|Badge(?:-?Nr\.?)?|Transponder(?:-?Nr\.?)?)"),
+    # Notarial, register and safe numbers, short ones too: "UR-Nr. 873/2023", "Verwahrbuch-Nr. 118/2016",
+    # "Schließfach Nr. 214", "Heiratsregister Nr. E 412/2011", "AZR-Nummer 123456".
+    _labelled("register_entry_label", "register_number",
+              r"\b(?:UR-?Nr\.?|URNr\.?|Urkundenrolle(?:n?-?Nr\.?)?|Registernummer|(?:Sterbe|Geburten|Heirats|Ehe)register(?:-?Nr\.?)?|"
+              r"Verwahrbuch(?:-?Nr\.?)?|ZTR-Nr\.?|Schließfach(?:-?Nr\.?)?|Depot(?:-?Nr\.?)?|AZR(?:-?Nummer|-?Nr\.?)?|"
+              r"Aufenthaltstitel(?:-?Nr\.?)?|eAT(?:-?Nr\.?)?|Duldung(?:sbescheinigung)?(?:-?Nr\.?)?|Ausweisersatz|"
+              r"Ankunftsnachweis|Tazkira|Eurodac|BAMF-Az\.?|SAFE-ID)",
+              value=r"(?P<v>[A-Z0-9](?:[A-Z0-9./\-]*[A-Z0-9])?(?:\s(?=[A-Z/.\-]*\d)[A-Z0-9][A-Z0-9./\-]*)?)",
+              validator=v.contains_digit),
+    # Claim and policy numbers with "lautet": "Schadennummer lautet 01-26-K-004.512", "Policen-Nr. KF-338.221".
+    _labelled("insurance_claim_label", "insurance_number",
+              r"\b(?:Schaden(?:s)?(?:nummer|-Nummer|-?Nr\.?)|Policen-?(?:Nr\.?|nummer)|Vers\.-?Nr\.?|VS-Nr\.?|"
+              r"Versicherungsschein-?(?:Nr\.?|nummer))(?:\s(?:lautet|ist))?"),
+    _labelled("imei_label", "device_id", r"\b(?:IMEI|Seriennummer|Serial(?: No\.?| number)?)",
+              value=r"(?P<v>\d(?:[ -]?\d){13,15})"),
+    _labelled("sort_code_label", "bank_code", r"(?i:\bsort\s?code)", value=r"(?P<v>\d{2}-\d{2}-\d{2})"),
     # Health and pension insurance numbers in any format once labelled ("Versicherungskennung G729557000",
     # "Krankenkasse-Nummer 345.678.123-001").
     _labelled("insurance_number_label", "insurance_number",
@@ -963,6 +999,11 @@ LABELLED_IDS = [
     _labelled("license_plate_label", "license_plate",
               r"\b(?:(?:Fahrzeug|amtliche[sn]?\s)?[Kk]ennzeichen|Kfz-Kennzeichen|License plate)",
               value=r"(?P<v>[A-ZÄÖÜ]{1,3}[-\s][A-Z]{1,2}[-\s]?\d{1,4}[EH]?)"),
+    # Foreign plates after a label: "PO 4KX72", "92-XKN-7", "ZH 482 117", "LK19 XWP", "GU 123 AB".
+    _labelled("license_plate_label", "license_plate",
+              r"\b(?:(?:Fahrzeug|amtliche[sn]?\s)?[Kk]ennzeichen|Kontrollschild|Nummernschild|[Vv]ehicle reg(?:istration|\.)?|"
+              r"[Rr]egistration(?: number)?)",
+              value=r"(?P<v>(?=[A-Z0-9 -]*\d)(?=[A-Z0-9 -]*[A-Z])[A-Z0-9]{1,5}(?:[- ][A-Z0-9]{1,5}){1,3})"),
     _labelled("tax_number_label", E.TAX_NUMBER, r"\b(?:Steuernummer|St\.-?Nr\.?|Steuer-Nr\.?)",
               value=r"(?P<v>\d{2,3}/\d{3}/\d{4,5}|\d{10,13})"),
     # A labelled IBAN with a failed checksum is kept by the IBAN recognizer itself (validated=False, so a policy
@@ -1240,12 +1281,12 @@ ADDRESS_FIELD = RegexRecognizer(
 )
 
 _FOREIGN_STREET = (r"(?:straat|laan|singel|gracht|plein|kade|baan|dreef|gatan|vägen|stigen|torget|gränd|backen|gade|vej|"
-                   r"allé|alle|vei|veien|gata|katu|ulica|utca|weg|straße|strasse|gasse|platz|allee|ring)")
+                   r"allé|vei|veien|gata|katu|ulica|utca|weg|straße|strasse|gasse|platz|allee)")
 _ROMANCE_STREET = (r"(?:Calle|Via|Viale|Vicolo|Piazza|Corso|Strada|Rue|Avenue|Boulevard|Chemin|Paseo|Pasaje|Avenida|"
                    r"Carrer|Plaza|Rua|Travessa|Largo|Borgo|Contrada|Incrocio|Rotonda|Ronda|Camino)")
 # Word parts never contain the separator, so long hyphen chains stay linear (test_scan_scales_linearly).
 _STREET_NAME = rf"(?:{_ROMANCE_STREET}\s(?:(?:de|del|de la|di|della|du|des|da|do|dos|das|d')\s?)?[{_UPPER}][\w'’]+(?:\s[{_UPPER}][\w'’]+){{0,2}}"
-_STREET_NAME += rf"|[{_UPPER}][\w'’]*(?:[ -][{_UPPER}][\w'’]*){{0,2}}{_FOREIGN_STREET}|[{_UPPER}][\w'’]+\s(?:Allé|Alle|Park|Square))"
+_STREET_NAME += rf"|(?!{_NO_STREET})[{_UPPER}][\w'’]*(?:[ -][{_UPPER}][\w'’]*){{0,2}}{_FOREIGN_STREET}|[{_UPPER}][\w'’]+\s(?:Allé|Alle|Park|Square))"
 FOREIGN_ADDRESS = RegexRecognizer(
     "address_foreign", E.ADDRESS,
     [Pattern(rf"(?<![\w-])(?:{_STREET_NAME})(?:\s\d{{1,4}}|,\s\d{{1,3}})[a-zA-Z]?(?:,?\s(?:Apt\.?|Piano|Etage|Stock)\s?\d{{1,4}})?(?![\w])", 0.7),
@@ -1372,7 +1413,7 @@ CHAT_NAMES = RegexRecognizer(
     [Pattern(rf"(?m)(?:^|(?<=[.!?),]\s))[ \t]*{_SIGN_OFF}[ \t]*[,!.]*[ \t]+(?P<v>{_CHAT_NAME}(?:[ \t]{_CHAT_NAME})?)"
              rf"[ \t]*[!.]*[ \t]*$", 0.7, group="v"),
      Pattern(rf"(?m)^[ \t]*{_CLOSING}[,!.]?[ \t]*\n(?:[ \t]*\n)?[ \t]*(?P<v>{_CHAT_NAME})[ \t]*$", 0.7, group="v"),
-     Pattern(rf"(?m)^[ \t]*(?i:hi|hey|hallo|moin|servus|huhu|hej|liebe|lieber)[ \t]+(?P<v>{_CHAT_NAME})(?=[ \t]*(?:[,!]|[^\w\s.,;:?*/_-]|$))", 0.7,
+     Pattern(rf"(?m)^[ \t]*(?i:hi|hey|hallo|moin|servus|huhu|hej|liebe|lieber)[ \t]+(?P<v>{_CHAT_NAME})(?=[ \t]*(?:[,!]|[^\w\s.,;:?*/_-]|$)|[ \t]+[a-zäöüß])", 0.7,
              group="v")],
     validator=_chat_name_ok,
     checksum=False,
@@ -1463,7 +1504,8 @@ class NumberRecognizer:
     _left = re.compile(r"(?:[A-Za-z]*\d[A-Za-z0-9]*[-/])+$")
     _right = re.compile(r"(?:[-/][A-Za-z]*\d[A-Za-z0-9]*)+")
     # Land register parcels and sheets have short numbers: "Flurstück 403/17", "Blatt 11872".
-    _parcel = re.compile(r"(?<![\w-])(?:Flurstücke?s?|Flst\.|Flur|Blatt|Grundbuchblatt)(?:-?Nr\.?)?\s(?P<v>\d{1,6}(?:/\d{1,4})?)(?![\w/])")
+    _parcel = re.compile(r"(?<![\w-])(?:Flurstücke?s?|Flst\.|Flur|Fl\.|Blatt|Bl\.|Grundbuchblatt)(?:-?Nr\.?)?\s"
+                         r"(?P<v>\d{1,6}(?:/\d{1,4})?)(?![\w/])")
     # Coordinates after a label: "GPS 48.1702, 11.5861" (without one, "0.8723, 0.9012" are exchange rates).
     _coords = re.compile(r"(?i:gps|koordinaten|standort|position|lat(?:itude)?|coordinates?|geo)\W{1,4}"
                          r"(?P<v>-?\d{1,3}\.\d{3,8}°?\s?[NS]?,\s?-?\d{1,3}\.\d{3,8}°?\s?[EOW]?)(?![\w]|\.\d)")

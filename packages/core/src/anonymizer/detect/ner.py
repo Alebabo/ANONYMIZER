@@ -43,7 +43,7 @@ _EDGE = " ,.;:()\"'‚‘’„“”»«"
 # Account models of the bank: a one-word "Max" or "Smart" is the product, not a person.
 _PRODUCT_WORDS = {"Max", "Smart", "Plus", "Basic", "Pro"}
 # Field labels in forms and mails ("Schaden-Nr.", "FS-Nr", "Passnr", "UID-Nr.", "Kto.").
-_FIELD_LABEL = re.compile(r"[\w-]*(?:-?[Nn]r\.?|nummer)|Kto\.?")
+_FIELD_LABEL = re.compile(r"[\w-]*(?:\s?-?[Nn]r\.?|nummer)|Kto\.?")
 # JSON, markup or escapes inside a span: serialised data, never a name ("angezeigt.\",\"links\":[").
 # Bullets join list items ("Kongo⦁ Laos⦁") into one span that is never a single name.
 _CODE_CHARS = re.compile(r'["{}\[\]\\<>=|_•⦁·▪●◦]')

@@ -60,7 +60,8 @@ def known_orgs(text: str) -> list[tuple[int, int]]:
 # One to four capitalised words before a legal form: "ACME Software GmbH", "H&A Schneider Immobilien GbR".
 _LEGAL_FORM = (r"GmbH\s*&\s*Co\.\s*KG|gGmbH|GmbH|KGaA|AG|KG|GbR|OHG|PartG(?:\s*mbB)?|UG(?:\s*\(haftungsbeschränkt\))?"
                r"|eG|e\.\s?K\.|e\.\s?V\.|SE|Inc\.|Ltd\.?|LLC")
-_LEGAL = re.compile(rf"(?<![\w&.-])((?:[A-ZÄÖÜ0-9][\w&.'+-]*[ ]+){{1,4}}(?:{_LEGAL_FORM}))(?![\w])")
+_LEGAL = re.compile(rf"(?<![\w&.-])([A-ZÄÖÜ0-9][\w&.'+-]*[ ]+(?:(?:[A-ZÄÖÜ0-9][\w&.'+-]*|[&+])[ ]+){{0,4}}"
+                    rf"(?:{_LEGAL_FORM}))(?![\w])")
 
 
 def legal_entities(text: str, stopwords: set[str]) -> list[tuple[int, int]]:
