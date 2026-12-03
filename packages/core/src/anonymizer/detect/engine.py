@@ -506,6 +506,10 @@ def propagate_mentions(text: str, accepted: list[Detection]) -> list[Detection]:
             if (owner := next(iter(owners))) in roles:
                 roles.setdefault(surname, roles[owner])
     for d in persons:  # single-token anchors such as "Herr Mustermann"
+        # A first name from the list stands alone by definition and is found by its rule wherever it is alone;
+        # spreading it would reach full names of other people and places ("Ben" -> "Ben Guerdane").
+        if d.recognizer == "person_first_name":
+            continue
         if " " not in d.text and _surname(d.text) and len(surname_owners.get(d.text, ())) <= 1:
             targets.setdefault(d.text, 0.7)
     # The first name of exactly one full name ("Claudia Bergmann ... Claudia möchte").

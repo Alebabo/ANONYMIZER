@@ -78,6 +78,16 @@ https://sites.google.com/site/germeval2014ner/), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). Changes: only word forms with their frequency outside entities
 were kept (`packages/core/scripts/build_common_nouns.py`); no sentences are included. GermEval 2014 sentences
 were also used to train the NER weights in `packages/core/models/cato-1.1/` (not distributed as text).
+`packages/core/src/anonymizer/detect/data/first_names_de.txt` contains, among others, first names taken from the
+person entities of the same train split (first words of at least four different names; no sentences).
+
+## Häufige Vornamen in Berlin (CC BY 3.0 DE)
+
+`packages/core/src/anonymizer/detect/data/first_names_de.txt` also contains first names given at least 20 times since
+2012 from "Häufige Vornamen in Berlin": BerlinOnline GmbH, auf Basis von Daten des Berliner Landesamtes für Bürger-
+und Ordnungsangelegenheiten (LABO), https://github.com/berlin/haeufige-vornamen-berlin, licensed under CC BY 3.0 DE
+(https://creativecommons.org/licenses/by/3.0/de/). Changes: counts summed over years and districts, names only
+(no counts, genders or districts), built by `packages/core/scripts/build_first_names.py`.
 
 ## MultiCoNER v2 (CC BY 4.0)
 

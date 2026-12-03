@@ -231,3 +231,24 @@ def test_family_and_deal_names(rules, text, value, entity_type):
 ])
 def test_no_family_or_deal_false_positives(rules, text):
     assert found(rules, text, "person") == [] and found(rules, text, "organization") == []
+
+
+# --- first names standing alone (round 12) -----------------------------------------------
+
+@pytest.mark.parametrize("text, name", [
+    ("Sophie möchte beim Papa wohnen.", "Sophie"),
+    ("Termin mit Svenja am Donnerstag.", "Svenja"),
+    ("Hab Lukas vom Kindergarten abgeholt.", "Lukas"),
+])
+def test_first_name_alone(rules, text, name):
+    assert name in found(rules, text, "person")
+
+
+@pytest.mark.parametrize("text", [
+    "Im August 2014 in Deutscher Mark berechnet.",           # month, currency
+    "Die Carl von Ossietzky Universität Oldenburg.",          # part of a longer proper name
+    "Vgl. Horst / Bußmann, in: Festschrift, S. 291.",        # authors in a citation
+    "Ein Mercedes parkte vor der Kirche St. Peter in Paris.",  # brand, saint, city
+])
+def test_first_name_not_in_other_names(rules, text):
+    assert [d for d in rules.scan(text, "de").detections if d.recognizer == "person_first_name"] == []

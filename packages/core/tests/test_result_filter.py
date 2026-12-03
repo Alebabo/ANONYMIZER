@@ -178,8 +178,8 @@ def test_hinted_value_with_extra_letters_gets_the_full_detector(monkeypatch):
     p, calls = fresh_pipeline(), []
     real = p.detector.scan
     monkeypatch.setattr(p.detector, "scan", lambda text, lang=None: (calls.append(text), real(text, lang))[1])
-    make_filter(p).apply(text_result([{"email": "max.mustermann@example.org"}, {"email": "max.mustermann@example.org Max"}]))
-    assert calls == ["max.mustermann@example.org Max"]  # the clean value needs rules only
+    make_filter(p).apply(text_result([{"email": "max.mustermann@example.org"}, {"email": "max.mustermann@example.org Mox"}]))
+    assert calls == ["max.mustermann@example.org Mox"]  # the clean value needs rules only
 
 
 def test_oversized_structured_content_is_withheld(pipeline):

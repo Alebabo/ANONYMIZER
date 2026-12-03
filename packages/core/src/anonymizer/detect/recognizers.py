@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from pathlib import Path
 
 from anonymizer.detect import validators as v
 from anonymizer.detect.base import Pattern, RegexRecognizer, lexicon
@@ -1679,7 +1680,7 @@ FIRMS_WITHOUT_FORM = RegexRecognizer(
     postprocess=lambda text, start, end: None if _CITATION_NEAR.search(text, max(0, start - 80), min(len(text), end + 15))
     else (start, end),
 )
-_CITATION_NEAR = re.compile(r"ECLI|Rn\.|Rs\.|C-\d+/\d+|T-\d+/\d+")
+_CITATION_NEAR = re.compile(r"ECLI|\bRn\.|\bRs\.|\bC-\d+/\d+|\bT-\d+/\d+|\bGRUR\b|\bNJW\b|\bjuris\b|\bAufl\.|\bFestschrift\b|\bBPatG\b|\bEuGH\b|\bBGH\b")
 _TRADE_JOINERS = {"&", "+", "und", "Partner", "Söhne", "Sohn", "Gebr.", "Gebrüder"}
 _ENGLISH_WORDS = {"safety", "industrial", "global", "general", "advanced", "digital", "smart", "data", "green", "blue",
                   "new", "international", "european", "german", "national", "united", "first", "best", "power", "energy",
@@ -1705,6 +1706,68 @@ class CodenameListRecognizer:
 
 
 CODENAME_LIST = CodenameListRecognizer()
+
+
+# A first name standing alone ("Sophie möchte beim Papa wohnen", "Termin mit Svenja", "Umgang mit Ben"). The list
+# (detect/data/first_names_de.txt, scripts/build_first_names.py) holds names of children born in Berlin since 2012
+# and first names from GermEval 2014. A name that is also an ordinary word ("Rose", "Ernst"), a month or weekday
+# ("August", "Mai") or better known as a place or brand ("Paris", "Mercedes") is never matched alone.
+_NOT_FIRST_NAME = {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+                   "November", "Dezember", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag",
+                   "Sonntag", "Paris", "Mercedes", "Jordan", "Lima", "Siena", "Florenz", "Elba", "Adria", "Porsche",
+                   "Ferrari", "Sydney", "London", "Berlin", "Sahara", "Afrika", "Amerika", "Indien", "China",
+                   "Georgia", "Virginia", "Florida", "Kenia", "Jamaica", "Santiago", "Carolina", "Lourdes", "Victoria",
+                   "Dakota", "Montana", "Nevada", "Savannah", "Brooklyn", "Phoenix", "Austin", "Dallas", "Orlando",
+                   "Madison", "Chelsea", "Kent", "Lincoln", "Bismarck", "Luther", "Kant", "Goethe", "Schiller",
+                   "Bach", "Mozart", "Diesel", "Golf", "Polo", "Fiesta", "Corsa", "Clio", "Mini", "Smart", "Nova",
+                   "Alpha", "Delta", "Sigma", "Omega", "Gamma", "Beta", "Iris", "Prof", "Amen", "Sankt", "Sophia",
+                   "Mark", "Fee", "Fini", "Lilly", "Eli", "Dior", "Chanel", "Gucci", "Lacoste", "Hermes"}
+_FIRST_NAMES: frozenset[str] | None = None
+
+
+def first_names() -> frozenset[str]:
+    global _FIRST_NAMES
+    if _FIRST_NAMES is None:
+        path = Path(__file__).parent / "data" / "first_names_de.txt"
+        lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+        _FIRST_NAMES = frozenset(w for w in lines if w and not w.startswith("#"))
+    return _FIRST_NAMES
+
+
+class FirstNameRecognizer:
+    name = "person_first_name"
+    languages: frozenset[str] = frozenset({"de"})
+    _word = re.compile(r"(?<![\w.'’-])[A-ZÄÖÜ][a-zäöüßéèëçñ]{2,}(?:-[A-ZÄÖÜ][a-zäöüßéèëç]+)?(?![\w'’-])")
+    # Church and street names, saints: "St. Marien", "Sankt Georg"; authors and case names in citations
+    # ("Horst / Bußmann", "in: Umbach / Clemens", "- Karl May").
+    _before = re.compile(r"(?:St\.|Sankt|Hl\.|Heilige[rn]?|Bad|Kloster|Kirche|Dom|/|in:|vgl\.|für|[–-])\s*\Z")
+    _after = re.compile(r"(?:\s*/|\.\s?/|\s*,\s*(?:in:|[A-Z]{2,}\b|\d)|\s+(?:von|van|de|zu|and|&)\s)")
+    # A first name is only taken alone: next to another proper name it is part of a full name, a company ("Eli
+    # Lilly") or a title ("Karl May"), which NER and the other rules decide.
+    _next = re.compile(r"[ \t]+[A-ZÄÖÜ][\w-]*")
+    _prev = re.compile(r"[A-ZÄÖÜ][\w-]*[ \t]+\Z")
+
+    def analyze(self, text: str, language: str) -> Iterable[Detection]:
+        names = first_names()
+        if not names:
+            return
+        for m in self._word.finditer(text):
+            word = m.group(0)
+            if word not in names or word in _NOT_FIRST_NAME or word in NAME_STOPWORDS or _plain_word(word):
+                continue
+            if (self._before.search(text, max(0, m.start() - 12), m.start())
+                    or self._after.match(text, m.end()) or _CITATION_NEAR.search(text, max(0, m.start() - 60), m.end() + 20)):
+                continue
+            nxt = self._next.match(text, m.end())
+            if nxt and not _plain_word(nxt.group(0).strip()):
+                continue
+            prev = self._prev.search(text, max(0, m.start() - 30), m.start())
+            if prev and not _plain_word(prev.group(0).strip()) and prev.group(0).strip() not in NAME_STOPWORDS:
+                continue
+            yield make_detection(E.PERSON, Category.PERSONAL_DATA, m.start(), m.end(), word, 0.6, self.name)
+
+
+FIRST_NAME = FirstNameRecognizer()
 
 # Parties of a matter: "Lindqvist ./. Hartmannsgruber", "Hans Meier ./. Petra Kurz", "In Sachen Wolf ./. Bach".
 _PARTY_SIDE = rf"(?:{_NAME}[ ])?{_NAME}"
@@ -1801,7 +1864,7 @@ def builtin_recognizers() -> list:
         LOWER_ADDRESS, CHAT_SPEAKER, ADDRESS_FIELD, FOREIGN_ADDRESS, IP_ADDRESS,
         MAC_ADDRESS, OBFUSCATED_EMAIL, BIC_CONTEXT, PLATE_CONTEXT, LOWER_STREET, CHAT_NAMES, KIN_NAMES, PARTY_NAMES,
         BIRTH_PLACE, TEMPORAL_PHRASE, HEADER_NAMES, ALIAS_NAMES, AGE_NAMES, SQL_INSERT, PROJECT_NAME, DEFINED_TERMS, FOREIGN_SCRIPT_NAMES, DIALECT_NAMES, FAMILY_NAMES, NICKNAMES, SCHOOLS,
-        REGISTER_PERSONS, FIRMS_WITHOUT_FORM, CODENAME_LIST,
+        REGISTER_PERSONS, FIRMS_WITHOUT_FORM, CODENAME_LIST, FIRST_NAME,
         NUMBER,
     ]
 
