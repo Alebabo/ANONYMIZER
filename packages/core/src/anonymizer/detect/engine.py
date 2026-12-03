@@ -96,7 +96,9 @@ def detect_language(text: str) -> str:
 # markup glues to them ("**Max Muster**", "[Max Muster](mailto:…)"), letter-spacing hides them ("M e i e r") and
 # capitals defeat both rules and NER ("KLÄGER: HANS MEIER"). The view removes these; spans are mapped back, so
 # replacements always cover the original characters.
-_INVISIBLE = re.compile("[­᠎​-‏⁠-⁤﻿]")
+_INVISIBLE = re.compile("[\x00-\x08\x0b\x0e-\x1f\x7f\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
+# Lone surrogates (valid in JSON, fatal for the tokenizer) become U+FFFD, same length.
+_SURROGATE = re.compile("[\ud800-\udfff]")
 _WIDE = re.compile("[！-～　]")
 _EMPHASIS = re.compile(r"(?<![*\w])\*\*(?=[^\s*])|(?<=[^\s*])\*\*(?![*\w])|(?<![_\w])__(?=[^\s_])|(?<=[^\s_])__(?![_\w])")
 _LINK_OPEN = re.compile(r"\[(?=[^\]\n]{1,80}\]\()")
@@ -180,6 +182,7 @@ def _homoglyph_edits(view: str) -> list[tuple[int, int, str]]:
 
 _VIEW_PASSES = (
     lambda view: [(m.start(), m.end(), "") for m in _INVISIBLE.finditer(view)],
+    lambda view: [(m.start(), m.end(), "�") for m in _SURROGATE.finditer(view)],
     _homoglyph_edits,
     lambda view: [(m.start(), m.end(), unicodedata.normalize("NFKC", m.group(0))) for m in _WIDE.finditer(view)],
     _regex_edits(_EMPHASIS), _regex_edits(_LINK_OPEN), _regex_edits(_LINK_CLOSE, " "), _regex_edits(_URL_SPACE, " "),

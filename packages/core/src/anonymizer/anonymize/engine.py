@@ -63,6 +63,8 @@ ROLE_LABELS_EN = {k: k.replace("_", " ") for k in ROLE_LABELS_DE}
 
 # Placeholder grammar used by restore(): PERSON_001, CASE_NUMBER_012, TKN_3f9a0c1b2d4e
 PLACEHOLDER_RE = re.compile(r"\b(?:[A-Z]+(?:_[A-Z]+)*_\d{3,}|TKN_[0-9a-f]{12})\b")
+# In a model's answer a placeholder may be inflected or re-cased: "PERSON_001s", "Person_001", "person_001".
+_ANSWER_PLACEHOLDER = re.compile(r"(?<![A-Za-z0-9])(?:TKN_[0-9a-f]{12}(?![0-9a-f])|[A-Za-z]+(?:_[A-Za-z]+)*_\d{3,}(?!\d))")
 
 
 _ARTICLE_BEFORE = re.compile(r"(?<![\w-])(?i:der|die|das|dem|den|des|ein|eine|einem|einen|eines|einer|im|am|vom|zum|zur|"
@@ -156,10 +158,13 @@ class OpenAnonymizer:
 
         counters: dict[str, int] = {}
         replacements: dict[str, str] = {}
+        # Placeholders the user typed ("Schreib an PERSON_001") are never handed out for a real value.
+        reserved = frozenset(PLACEHOLDER_RE.findall(text))
         # One vault write for the whole document instead of one per new value.
         with getattr(vault, "batch", nullcontext)():
             for d in sorted(active, key=lambda x: x.start):
-                replacements[d.id] = self._replacement(d, methods[d.id], canonical[d.id], vault, ns, counters, lang)
+                replacements[d.id] = self._replacement(d, methods[d.id], canonical[d.id], vault, ns, counters, lang,
+                                                       reserved)
 
         out, transformations = self._apply(text, active, methods, replacements)
         kept = [d.text for d in detections if methods[d.id] == Method.KEEP]
@@ -227,16 +232,18 @@ class OpenAnonymizer:
         return re.sub(r"[^A-Z]+", "_", entity_type.upper()).strip("_") or "ENTITY"
 
     def _replacement(self, d: Detection, method: Method, canonical: str, vault: Vault, ns: str,
-                     counters: dict[str, int], lang: str) -> str:
+                     counters: dict[str, int], lang: str, reserved: frozenset[str] = frozenset()) -> str:
         cfg = self.config
         prefix = self._placeholder_prefix(d.entity_type)
         if method == Method.REDACT:
             return f"[REDACTED:{prefix}]" if cfg.redaction_with_type else cfg.redaction_text
         if method == Method.REPLACE:
             counters[prefix] = counters.get(prefix, 0) + 1
+            while f"{prefix}_{counters[prefix]:03d}" in reserved:
+                counters[prefix] += 1
             return f"{prefix}_{counters[prefix]:03d}"
         if method == Method.PSEUDONYMIZE:
-            placeholder = vault.pseudonym(ns, d.entity_type, canonical, prefix)
+            placeholder = vault.pseudonym(ns, d.entity_type, canonical, prefix, reserved)
             role = d.attributes.get("role")
             if cfg.include_role and role:
                 label = (ROLE_LABELS_DE if lang == "de" else ROLE_LABELS_EN).get(role, role)
@@ -318,11 +325,13 @@ def restore(text: str, vault: Vault, namespace: str) -> RestoreResult:
 
     def sub(m: re.Match[str]) -> str:
         nonlocal restored
-        original = vault.resolve(namespace, m.group(0))
+        found = m.group(0)
+        original = vault.resolve(namespace, found if found.startswith("TKN_") else found.upper())
         if original is None:
-            unresolved.append(m.group(0))
-            return m.group(0)
+            if PLACEHOLDER_RE.fullmatch(found):  # only the exact form counts as an unknown placeholder
+                unresolved.append(found)
+            return found
         restored += 1
         return original
 
-    return RestoreResult(text=PLACEHOLDER_RE.sub(sub, text), restored=restored, unresolved=unresolved)
+    return RestoreResult(text=_ANSWER_PLACEHOLDER.sub(sub, text), restored=restored, unresolved=unresolved)

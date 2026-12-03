@@ -1333,7 +1333,7 @@ PLATE_CONTEXT = PlateRecognizer()
 # Lower-case streets without postcode in chats: "wohne jetzt in der gartenstraße 12 in hürth", "schillerstr 4".
 LOWER_STREET = RegexRecognizer(
     "address_lower_street", E.ADDRESS,
-    [Pattern(r"(?<![\w-])[a-zäöüß]{3,}[a-zäöüß-]*(?:straße|strasse|str\.?|weg|gasse|platz|allee|damm|ufer|steig|chaussee)"
+    [Pattern(r"(?<![\w-])(?=[a-zäöüß]{3})[a-zäöüß-]+?(?:straße|strasse|str\.?|weg|gasse|platz|allee|damm|ufer|steig|chaussee)"
              r"[ ]\d{1,4}[ ]?[a-z]?(?![\w])(?!\s?(?i:uhr|mal|euro|€|min|std|tage|jahre|wochen|personen|stück)\b)", 0.7)],
     checksum=False,
 )

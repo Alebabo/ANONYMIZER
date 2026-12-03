@@ -106,7 +106,8 @@ class VaultKey:
 
 
 class Vault(Protocol):
-    def pseudonym(self, namespace: str, entity_type: str, value: str, prefix: str) -> str: ...
+    def pseudonym(self, namespace: str, entity_type: str, value: str, prefix: str,
+                  reserved: frozenset[str] = frozenset()) -> str: ...
     def token(self, namespace: str, entity_type: str, value: str) -> str: ...
     def resolve(self, namespace: str, placeholder: str) -> str | None: ...
 
@@ -186,10 +187,16 @@ class InMemoryVault:
         pass
 
     # -- public API ------------------------------------------------------
-    def pseudonym(self, namespace: str, entity_type: str, value: str, prefix: str) -> str:
-        """Stable placeholder such as ``PERSON_001`` for ``value`` in ``namespace``."""
+    def pseudonym(self, namespace: str, entity_type: str, value: str, prefix: str,
+                  reserved: frozenset[str] = frozenset()) -> str:
+        """Stable placeholder such as ``PERSON_001`` for ``value`` in ``namespace``. ``reserved`` placeholders (typed
+        by the user into the text) are skipped, so restore() never puts a real name where the user wrote one."""
         def make(ns: dict) -> str:
-            n = ns["counters"].get(prefix, 0) + 1
+            n = ns["counters"].get(prefix, 0)
+            while True:
+                n += 1
+                if f"{prefix}_{n:03d}" not in reserved:
+                    break
             ns["counters"][prefix] = n
             return f"{prefix}_{n:03d}"
         return self._store(namespace, entity_type, value, make)

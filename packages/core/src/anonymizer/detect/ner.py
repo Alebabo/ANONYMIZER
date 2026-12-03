@@ -74,7 +74,8 @@ _REGISTER_TAIL = re.compile(r"(?:\s+(?:HRB|HRA|GnR|PR|VR|UST))+$")
 # "\"counterpartyName\":\"Max\"") glues to the words, so the tokenizer never sees the name as its own token.
 # It is blanked out with spaces of the same length before NER; offsets stay those of the original text.
 # JSON quotes stay: values such as chart labels ("Weitere Ausgaben") would otherwise read like a list of names.
-_MARKUP = re.compile(r"</?[A-Za-z][^<>\n]{0,40}>|\\[nrt]|[⦁•▪●◦]")
+# Long runs of punctuation ("((((...") make the spaCy tokenizer quadratic; they are never part of a name.
+_MARKUP = re.compile(r"</?[A-Za-z][^<>\n]{0,40}>|\\[nrt]|[⦁•▪●◦]|[^\w\s]{33,}")
 
 
 def mask_markup(text: str) -> str:

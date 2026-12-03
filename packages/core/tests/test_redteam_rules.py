@@ -185,3 +185,23 @@ def test_no_plate_or_bic_without_context(rules):
     assert found(rules, "Siehe Produkt HD XY 12 im Katalog", "license_plate") == []
     assert found(rules, "Die COMMERZBANK ist zuständig", "bic") == []
     assert found(rules, "Im Discord hat jemand geschrieben", "username") == []
+
+
+# --- robustness (second red-team run) ------------------------------------------------
+
+def test_typed_placeholder_is_never_handed_out(rules):
+    from anonymizer.anonymize.engine import restore
+    from anonymizer.vault import InMemoryVault, VaultKey
+
+    vault = InMemoryVault(VaultKey.generate())
+    text = "Schreib an PERSON_002: Herr Erich Brandt und Frau Eva Kern."
+    out = OpenAnonymizer(vault=vault).anonymize(text, rules.scan(text, "de"), namespace="m").text
+    assert out.count("PERSON_002") == 1 and "Brandt" not in out
+    back = restore("Antwort an Person_001s Adresse und PERSON_002.", vault, "m")
+    assert back.text == "Antwort an Erich Brandts Adresse und PERSON_002." and back.unresolved == ["PERSON_002"]
+
+
+def test_control_characters_and_surrogates(rules):
+    assert "Müller" not in protect(rules, "Herr Max\x07 Müller kam.")
+    assert "Kern" not in protect(rules, "Frau ⁦Eva Kern⁩ kam.")
+    rules.scan("Text \ud800 mit Herrn Brandt", "de")  # no exception
