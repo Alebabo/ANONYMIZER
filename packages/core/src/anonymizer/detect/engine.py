@@ -556,20 +556,27 @@ def _propagate_companies(text: str, accepted: list[Detection]) -> list[Detection
     on its own later in the document. Ordinary words ("Deutsche", "Bau", "Holding") are no such name."""
     from anonymizer.detect.ner import common_nouns, common_words  # noqa: PLC0415
 
+    # A surname of a person in the text is not taken for the company: "Frau Keller ... Keller Logistik AG".
+    surnames = {w for d in accepted if d.entity_type == E.PERSON for w in d.text.split()}
     heads: set[str] = set()
     for d in accepted:
         if d.entity_type != E.ORGANIZATION or not _COMPANY_FORM.search(d.text):
             continue
         head = d.text.split()[0].strip(",")
         if (len(head) >= 4 and head[0].isupper() and head.isalpha() and head not in NAME_STOPWORDS
-                and head not in common_nouns() and head.lower() not in common_words()):
+                and head not in common_nouns() and head.lower() not in common_words() and head not in surnames):
             heads.add(head)
     out: list[Detection] = []
     for head in heads:
         for m in re.finditer(rf"(?<![\w-]){re.escape(head)}(?:s|['’]s)?(?![\w-])", text):
+            if _SALUTATION_BEFORE.search(text, max(0, m.start() - 12), m.start()):
+                continue
             out.append(make_detection(E.ORGANIZATION, Category.PERSONAL_DATA, m.start(), m.end(), m.group(0), 0.6,
                                       "organization_propagation"))
     return out
+
+
+_SALUTATION_BEFORE = re.compile(r"(?<![\w-])(?:Herrn?|Frau|Hr\.|Fr\.|Dr\.|Prof\.|Mr\.?|Mrs\.?|Ms\.?)\s+\Z")
 
 
 def _nouns() -> frozenset[str]:

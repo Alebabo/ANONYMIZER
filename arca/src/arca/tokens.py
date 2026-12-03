@@ -61,7 +61,9 @@ class ArcaVault:
         return token
 
     # -- Vault-Protocol -------------------------------------------------
-    def pseudonym(self, namespace: str, entity_type: str, value: str, prefix: str) -> str:
+    def pseudonym(self, namespace: str, entity_type: str, value: str, prefix: str,
+                  reserved: frozenset[str] = frozenset()) -> str:
+        # Arca tokens are not numbered in order, so placeholders typed by a user (``reserved``) cannot collide.
         return self._store(entity_type, value, prefix)
 
     def token(self, namespace: str, entity_type: str, value: str) -> str:
