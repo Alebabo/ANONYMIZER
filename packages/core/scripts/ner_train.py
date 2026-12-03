@@ -628,6 +628,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--courts-repeat", type=int, default=1)
     ap.add_argument("--feedback", type=Path, nargs="*", default=[], help="feedback.jsonl from GET /v1/feedback/export")
     ap.add_argument("--feedback-repeat", type=int, default=3)
+    ap.add_argument("--keep-last", action="store_true", help="also save the last epoch to <out>/last")
     ap.add_argument("--multiconer", type=Path, help="MultiCoNER v2 German train file (de_train.conll)")
     ap.add_argument("--multiconer-limit", type=int, default=4000)
     ap.add_argument("--public", type=Path, help="datasets/public: train splits from public_pii.py (PER/ORG/LOC)")
@@ -835,6 +836,11 @@ def main() -> None:
                 args.out.mkdir(parents=True, exist_ok=True)
                 nlp.to_disk(args.out)
                 best = epoch + 1
+            if args.keep_last and epoch + 1 == args.epochs:
+                # The dev split may not cover what the run is for (synthetic chat or company cases); the last epoch
+                # is kept apart so the full evaluations decide.
+                (args.out / "last").mkdir(parents=True, exist_ok=True)
+                nlp.to_disk(args.out / "last")
     args.out.mkdir(parents=True, exist_ok=True)  # also when no epoch beat the starting point
     (args.out / "training.json").write_text(json.dumps({
         "seed": args.seed, "base": args.base, "learn_rate": args.learn_rate or 0.001,

@@ -57,6 +57,25 @@ Quasi-Identifikatoren und Verkettung:
 [docs/research/indirect-leaks/README.md](docs/research/indirect-leaks/README.md). Gretel-Präzisionsuntergrenze
 0,326 -> 0,324 durch korrekt erkannte, dort nicht annotierte BIC-, Rechnungs- und HRB-Nummern.
 
+### Runden 7–10 und Nachtraining (Stand 03.12.2026)
+
+Zweite Red-Team-Runde mit 20 Fachgebieten (`datasets/redteam/round2/`, rund 760 Fälle). Danach Regeln in vier
+Runden (Commits c4c0c01, 453158e, cb4241e, 5ce8397). Stand Runde 10: LER P 0,923 / R 0,777 (Personen P 0,916 /
+R 0,910), Gerichte 814/818, Hauptsuite 93,1 % ohne Leck. Fachgebiete ohne Leck: Erbrecht 94 %, Prompts 94 %, Steuer
+93 %, strukturierte Daten 91 %, DACH 90 %, Versicherung 90 %, International 85 %, Asyl 82 %, Mietrecht 79 %,
+OCR 78 %, Arbeitsrecht 77 %, Chat 73 %, M&A 67 %, Familie 66 %. Finanz-Präzisionsuntergrenze gretel 0,322,
+syntriq 0,529 (vor den Runden 0,326 / 0,536), vor allem durch Gesundheits- und Strafbegriffe, die dort nicht
+annotiert sind. `test_mcp` scheitert seit 03.12.2026 an der Windows-Anwendungssteuerung (WinError 4551), auch ohne
+Code-Änderung.
+
+Nachtraining von Cato 1.1 mit 3.000 synthetischen Problemfällen (`scripts/synth_hard.py`, `ner_train.py
+--keep-last`, 3 Epochen, LER/Gerichte/GermEval/public als Wiederholung): **nicht übernommen**. Besser: LER P 0,925,
+Personen-R 0,914, Gerichte 815, Chat 81 %, Prompts 98 %, OCR 83 %. Schlechter: Hauptsuite 91,5 %, EasyOctopus-Recall
+0,978 -> 0,964, Arbeitsrecht 74 %, neue Lecks in Kontoauszug, Aufzählung, Adelsname. Ursache vermutlich: die internen
+Support-Daten des ursprünglichen Trainings fehlen, das Modell verlernt diese Textsorte; die synthetischen Texte sind
+zu gleichförmig. Nächster Versuch nur mit den internen Support-Daten unter `local/` oder mit deutlich vielfältigeren
+synthetischen Texten und eigenem Chat/Support-Dev-Satz.
+
 ## 3. Aktuelle Qualität (Test-Splits, komplette Pipeline)
 
 Seit 25.11.2026 ist Cato 1.1 das deutsche Standardmodell. Werte gegen die früheren Spezialmodelle:
