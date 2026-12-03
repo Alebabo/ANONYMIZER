@@ -49,37 +49,37 @@ def test_off_by_default(monkeypatch):
     monkeypatch.delenv("ANONYMIZER_GLINER_MODEL", raising=False)
     det = Detector(DetectorConfig(enable_ner=False))
     assert det._gliner is None
-    assert not det.scan("Die Nordwind Logistik hat gekündigt.", "de").warnings
+    assert not det.scan("Die Nordwind Kontor hat gekündigt.", "de").warnings
 
 
 def test_env_enables(monkeypatch, fake):
-    fake([("Nordwind Logistik", "company", 0.9)])
+    fake([("Nordwind Kontor", "company", 0.9)])
     monkeypatch.setenv("ANONYMIZER_GLINER_MODEL", FAKE)
     monkeypatch.setenv("ANONYMIZER_GLINER_TYPES", "PER,ORG")
     monkeypatch.setenv("ANONYMIZER_GLINER_THRESHOLD", "0.7")
     cfg = DetectorConfig(enable_ner=False)
     assert (cfg.gliner_model, cfg.gliner_types, cfg.gliner_threshold) == (FAKE, "PER,ORG", 0.7)
-    det = Detector(cfg).scan("Die Nordwind Logistik hat gekündigt.", "de").detections
-    assert [(d.entity_type, d.text, d.recognizer) for d in det] == [(E.ORGANIZATION, "Nordwind Logistik", "gliner")]
+    det = Detector(cfg).scan("Die Nordwind Kontor hat gekündigt.", "de").detections
+    assert [(d.entity_type, d.text, d.recognizer) for d in det] == [(E.ORGANIZATION, "Nordwind Kontor", "gliner")]
 
 
 def test_adds_organization_with_threshold(fake):
-    model = fake([("Nordwind Logistik", "company", 0.9), ("Blauhaus", "organization", 0.4)])
-    res = scan("Die Nordwind Logistik und Blauhaus haben gekündigt.", gliner_model=FAKE, gliner_threshold=0.5)
-    assert [d.text for d in res.detections if d.entity_type == E.ORGANIZATION] == ["Nordwind Logistik"]
+    model = fake([("Nordwind Kontor", "company", 0.9), ("Blauhaus", "organization", 0.4)])
+    res = scan("Die Nordwind Kontor und Blauhaus haben gekündigt.", gliner_model=FAKE, gliner_threshold=0.5)
+    assert [d.text for d in res.detections if d.entity_type == E.ORGANIZATION] == ["Nordwind Kontor"]
     assert res.detections[0].attributes["score"] == "0.90"
     # All labels are prompted, also when only organisations are kept.
     assert set(model.calls[0][1]) >= {"person", "organization", "company", "location"}
 
 
 def test_types_filter_persons_and_places(fake):
-    fake([("Karl Brenner", "person", 0.95), ("Nordwind Logistik", "company", 0.9), ("Oberhausen", "location", 0.9)])
-    text = "Karl Brenner arbeitet bei der Nordwind Logistik in Oberhausen."
+    fake([("Karl Brenner", "person", 0.95), ("Nordwind Kontor", "company", 0.9), ("Oberhausen", "location", 0.9)])
+    text = "Karl Brenner arbeitet bei der Nordwind Kontor in Oberhausen."
     only_org = scan(text, gliner_model=FAKE, gliner_types="organization").detections
     assert {d.entity_type for d in only_org if d.recognizer == "gliner"} == {E.ORGANIZATION}
     union = scan(text, gliner_model=FAKE, gliner_types="person,organization,location").detections
     assert {(d.entity_type, d.text) for d in union} >= {
-        (E.PERSON, "Karl Brenner"), (E.ORGANIZATION, "Nordwind Logistik"), (E.LOCATION, "Oberhausen")}
+        (E.PERSON, "Karl Brenner"), (E.ORGANIZATION, "Nordwind Kontor"), (E.LOCATION, "Oberhausen")}
 
 
 def test_rules_win_over_gliner(fake):
@@ -123,10 +123,10 @@ def test_chunks_keep_offsets():
 
 
 def test_long_text_offsets(fake):
-    fake([("Nordwind Logistik", "company", 0.9)])
-    text = "Vorrede ohne Namen. " * 200 + "Die Nordwind Logistik zahlt."
+    fake([("Nordwind Kontor", "company", 0.9)])
+    text = "Vorrede ohne Namen. " * 200 + "Die Nordwind Kontor zahlt."
     det = [d for d in scan(text, gliner_model=FAKE).detections if d.recognizer == "gliner"]
-    assert len(det) == 1 and text[det[0].start:det[0].end] == "Nordwind Logistik"
+    assert len(det) == 1 and text[det[0].start:det[0].end] == "Nordwind Kontor"
 
 
 def test_parse_types():

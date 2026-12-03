@@ -205,3 +205,29 @@ def test_control_characters_and_surrogates(rules):
     assert "Müller" not in protect(rules, "Herr Max\x07 Müller kam.")
     assert "Kern" not in protect(rules, "Frau ⁦Eva Kern⁩ kam.")
     rules.scan("Text \ud800 mit Herrn Brandt", "de")  # no exception
+
+
+# --- family law and M&A (round 11) ------------------------------------------------------
+
+@pytest.mark.parametrize("text, value, entity_type", [
+    ("Das Kind lebt in der Pflegefamilie Hüsing in Coesfeld.", "Hüsing", "person"),
+    ("Frau Ingeborg Lammert verw. Pohlschröder begehrt Umgang.", "Pohlschröder", "person"),
+    ("Der Umgang des Vaters mit Ben findet 14-tägig statt.", "Ben", "person"),
+    ("Die Übergabe erfolgt an der Kita Sonnenkäfer.", "Sonnenkäfer", "organization"),
+    ("Geschäftsführer: Brandstätter, Ilona, Neuss, *14.02.1979", "Brandstätter, Ilona", "person"),
+    ("ppa. Zühlsdorf", "Zühlsdorf", "person"),
+    ("Der Rahmenvertrag mit Steinhaus Kälte läuft bis 2027.", "Steinhaus Kälte", "organization"),
+    ("Lieferanten sind Gebr. Tiedemann und Schulte + Wessel.", "Schulte + Wessel", "organization"),
+])
+def test_family_and_deal_names(rules, text, value, entity_type):
+    assert value in found(rules, text, entity_type)
+
+
+@pytest.mark.parametrize("text", [
+    "Ein Ingenieur der Fachrichtung Elektrotechnik.",            # no company
+    "Die Bezeichnung „Diesel“ oder „Matrix“ ist beschreibend.",   # quoted terms in decisions
+    "Ein leichtfertiger Umgang mit Grundrechten.",               # plural noun after "Umgang mit"
+    "Mitglied von Haus & Grund Deutschland.",                    # association name of ordinary words
+])
+def test_no_family_or_deal_false_positives(rules, text):
+    assert found(rules, text, "person") == [] and found(rules, text, "organization") == []

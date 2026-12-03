@@ -125,6 +125,10 @@ MONEY = RegexRecognizer(
     [
         Pattern(rf"(?:€|EUR|USD|CHF|GBP|£|\$)\s?{_AMOUNT}(?!\d)", 0.85),
         Pattern(rf"(?<![\d.,]){_AMOUNT}\s?(?:€|EUR\b|Euro\b|USD\b|CHF\b|GBP\b|US-Dollar\b|Dollar\b)", 0.85),
+        # Deal values in millions, with or without currency, and further ISO currencies (M&A, second red-team run).
+        Pattern(rf"(?:(?:PLN|SEK|DKK|NOK|CZK|HUF|JPY|CNY)\s?)?(?<![\d.,]){_AMOUNT}\s?(?i:Mio\.?|Mrd\.?|Millionen|Milliarden|"
+                rf"Tsd\.?)(?:\s?(?:€|EUR|Euro|USD|CHF|GBP|PLN|SEK|DKK|NOK|CZK)\b)?", 0.8),
+        Pattern(rf"(?:PLN|SEK|DKK|NOK|CZK|HUF|JPY|CNY)\s?{_AMOUNT}(?!\d)", 0.8),
     ],
 )
 
@@ -572,6 +576,8 @@ _LEADING_NOISE = {
     "Der", "Die", "Das", "Den", "Dem", "Des", "Ein", "Eine", "Einer", "Unsere", "Unser", "Ihre", "Ihr", "Mandantin",
     "Mandant", "Klägerin", "Kläger", "Beklagte", "Beklagten", "Gegen", "Für", "Von", "Mit", "Bei", "Firma", "Fa.",
     "The", "A", "An", "Our", "Your", "Client", "Defendant", "Plaintiff", "Against", "For", "By", "With",
+    "Tochter", "Muttergesellschaft", "Zwischenholding", "Neueintragung", "Eintragung", "Löschung", "Veränderung",
+    "Holding", "Gesellschafterin", "Käuferin", "Verkäuferin", "Zielgesellschaft",
 }
 # Longer forms first: "GmbH & Co. KG" must not stop at "GmbH" and leave "Co. KG" as a second company.
 _LEGAL_FORMS = (
@@ -1031,7 +1037,8 @@ LICENSE_PLATE = RegexRecognizer(
 BIRTH_NAME = RegexRecognizer(
     "birth_name", E.PERSON,
     # "geborene" only after a comma: "die 1964 geborene Klägerin" is an adjective.
-    [Pattern(rf"(?:(?<![\w-])geb\.|(?<=, )(?:geborene[r]?|née))\s(?!am\b|in\b)(?P<v>{_NAME})(?![\w-])", 0.8, group="v")],
+    [Pattern(rf"(?:(?<![\w-])(?:geb\.|verw\.|gesch\.|vorm\.)|(?<=, )(?:geborene[r]?|née|verwitwete[r]?|geschiedene[r]?|"
+             rf"vormals|jetzt|früher))\s(?!am\b|in\b)(?P<v>{_NAME})(?![\w-])", 0.8, group="v")],
     validator=lambda x: x not in NAME_STOPWORDS,
     checksum=False,
 )
@@ -1582,6 +1589,123 @@ AGE_NAMES = RegexRecognizer(
     checksum=False,
 )
 
+
+# Family law (second red-team run): foster families, names chosen or kept on marriage, call names, contact with a
+# child. "Pflegefamilie Hüsing", "Geburtsnamen des Mannes, Ahlbrecht", "ihren bisherigen Namen Kowalewski",
+# "heißt nun Kowalewski-Ahlbrecht", "Rufnamen Lotte und Matti", "Umgang des Vaters mit Ben", "Aufenthalt von Greta".
+FAMILY_NAMES = RegexRecognizer(
+    "person_family", E.PERSON,
+    [Pattern(rf"(?<![\w-])\w*[Ff]amilie\s(?P<v>{_NAME})(?![\w-])", 0.75, group="v"),
+     Pattern(rf"(?<![\w-])(?:Geburts|Familien|Ehe|Nach|Vor|Ruf)?[Nn]amens?\s(?:(?:des|der)\s\w+,?\s|(?:ihren|seinen|den|"
+             rf"bisherigen|neuen|alten)\s(?:\w+\s)?)?(?P<v>{_NAME})(?=[\s,.;]|$)", 0.7, group="v"),
+     Pattern(rf"(?<![\w-])heißt\s(?:nun|jetzt|seitdem|fortan)?\s?(?P<v>{_NAME})(?![\w-])", 0.7, group="v"),
+     Pattern(rf"(?<![\w-])Rufnamen?\s(?P<v>{_NAME})(?:\sund\s(?P<w>{_NAME}))?", 0.7, group="v"),
+     Pattern(rf"(?<=\sund\s)(?P<v>{_NAME})(?=\sbezeichnet)", 0.7, group="v"),
+     Pattern(rf"(?<![\w-])(?:Umgang|Aufenthalt|Umgangsrecht|Umgangskontakt)(?:s|es)?\s(?:des\s\w+\s|der\s\w+\s)?"
+             rf"(?:mit|von|für|zu)\s(?P<v>{_NAME})(?![\w-])", 0.7, group="v")],
+    validator=lambda x: not _plain_word(x) and x not in NAME_STOPWORDS
+    and not (len(x) > 6 and re.search(r"(?:en|ern|ungen|ten)$", x)),
+    checksum=False,
+)
+
+# Pet names and call names in quotes after a verb of naming: nennt sie "Papa-Tom", ruft das Kind "Lenchen",
+# unterschreibt mit "Dein Bärchen Olli". The quoted words are kept only if one of them is no ordinary word.
+class QuotedNicknameRecognizer:
+    name = "person_nickname"
+    languages: frozenset[str] = frozenset()
+    _cue = re.compile(r"(?i:\b(?:nennt|nannte|ruft|rief|unterschreibt mit|unterschrieb mit|Spitzname|Kosename|"
+                      r"Rufname)\b)[^„\"“\n.;]{0,40}?[„\"“](?P<v>[^„\"“”\n]{2,40})[“\"”]")
+    _more = re.compile(r"\s(?:bzw\.|oder|und)\s[„\"“](?P<v>[^„\"“”\n]{2,40})[“\"”]")
+    _shape = re.compile(r"[A-ZÄÖÜ][\w-]*(?:\s[A-ZÄÖÜ][\w-]*){0,2}")
+
+    def analyze(self, text: str, language: str) -> Iterable[Detection]:
+        for m in self._cue.finditer(text):
+            found = [m]
+            while (nxt := self._more.match(text, found[-1].end())) is not None:
+                found.append(nxt)
+            for f in found:
+                value = f.group("v").strip()
+                words = re.findall(r"[^\W\d_]+", value)
+                if self._shape.fullmatch(value) and any(not _plain_word(w) and w not in NAME_STOPWORDS for w in words):
+                    start = f.start("v") + f.group("v").index(value)
+                    yield make_detection(E.PERSON, Category.PERSONAL_DATA, start, start + len(value), value, 0.7,
+                                         self.name)
+
+
+NICKNAMES = QuotedNicknameRecognizer()
+
+# Schools and day care name the child's neighbourhood: "Kita Sonnenkäfer", "Grundschule am Rosenhügel",
+# "Kita Kleine Strolche", "Ratsgymnasium Goslar".
+_SCHOOL_STOP = {"Leitung", "Gebühr", "Gebühren", "Platz", "Plätze", "Besuch", "Zeit", "Zeiten", "Ferien", "Jahr",
+                "Anmeldung", "Wechsel", "Kinder", "Pflicht", "Bus", "Weg", "Aufnahme", "Beitrag", "Beiträge"}
+SCHOOLS = RegexRecognizer(
+    "organization_school", E.ORGANIZATION,
+    [Pattern(r"(?<![\w-])(?:Kita|KiTa|Kindergarten|Kindertagesstätte|Kinderkrippe|Krippe|Hort|Grundschule|Gesamtschule|"
+             r"Realschule|Oberschule|Hauptschule|Förderschule|Gemeinschaftsschule|Sekundarschule|Mittelschule|"
+             r"Waldorfschule|Montessori-Schule|Gymnasium|[A-ZÄÖÜ][a-zäöüß]+gymnasium|[A-ZÄÖÜ][a-zäöüß]+-Gymnasium)"
+             r"\s(?:(?:am|an der|im|in der|auf dem|zum|zur)\s)?(?P<v>[A-ZÄÖÜ][\w-]+(?:\s[A-ZÄÖÜ][\w-]+)?)", 0.75, group="v")],
+    validator=lambda x: not any(w in _SCHOOL_STOP for w in re.findall(r"\w+", x)),
+    checksum=False,
+)
+
+# M&A (second red-team run): register extracts "Okonkwo, Tobias, Düsseldorf, *30.11.1985", signatures "ppa. Zühlsdorf",
+# "i.V. Okonkwo", firms without a legal form ("Steinhaus Kälte", "Schulte + Wessel", "Gebr. Tiedemann"), word marks
+# ("Wortmarke "KRAVIQ""), and code names assigned in a list ('Decknamen: Käuferin = "Bergkristall"').
+REGISTER_PERSONS = RegexRecognizer(
+    "person_register", E.PERSON,
+    [Pattern(rf"(?<![\w-])(?P<v>{_NAME},\s{_NAME}(?:\s{_NAME})?),\s{_CAP}(?:[ -]{_CAP})?,\s\*\d", 0.85, group="v"),
+     Pattern(rf"(?<![\w-])(?:ppa\.|p\.\s?p\.|i\.\s?V\.|i\.\s?A\.)\s(?P<v>{_FULL_NAME})", 0.8, group="v")],
+    validator=lambda x: x.split()[0].strip(",") not in NAME_STOPWORDS,
+    checksum=False,
+)
+_INDUSTRY = (r"(?:Kälte(?:technik)?|Thermotechnik|Haustechnik|Gebäudetechnik|Elektrotechnik|Metallbau|Maschinenbau|Stahlbau|"
+             r"Logistik|Spedition|Transporte?|Consulting|Ventures|Automotive|Analytics|Systems|Solutions|Technologies|"
+             r"Software|Industries|Partners|Capital|Immobilien|Handel|Agrartechnik|Medizintechnik|Fördertechnik|Werkzeugbau|"
+             r"Kunststofftechnik|Antriebstechnik|Bauunternehmung|Dienstleistungen)")
+FIRMS_WITHOUT_FORM = RegexRecognizer(
+    "organization_trade", E.ORGANIZATION,
+    [Pattern(rf"(?<![\w-]){_NAME}\s{_INDUSTRY}(?![\w-])", 0.7),
+     Pattern(rf"(?<![\w-]){_NAME}\s[&+]\s(?:{_NAME}|Partner|Söhne|Sohn)(?![\w-])", 0.7),
+     Pattern(rf"(?<![\w-]){_NAME}\sund\s(?:Partner|Söhne|Sohn)(?![\w-])", 0.7),
+     Pattern(rf"(?<![\w-])Gebr(?:\.|üder)\s{_NAME}(?![\w-])", 0.75),
+     Pattern(r"(?<![\w-])(?:Wort|Bild|Wort-/Bild|Unions|Gemeinschafts)?[Mm]arke\s[„\"](?P<v>[^„\"“”\n]{2,30})[“\"”]", 0.75,
+             group="v")],
+    validator=lambda x: x.split()[0] not in NAME_STOPWORDS and x.split()[0] not in _LEADING_NOISE
+    and not any(_plain_word(w) for w in x.split() if w not in _TRADE_JOINERS and not re.fullmatch(_INDUSTRY, w))
+    and not any(w.lower() in _ENGLISH_WORDS for w in x.split())
+    and not re.search(r"(?:ung|heit|keit|schaft|tion|marke|folge|fern|weise|ismus)$", x.split()[0]),
+    checksum=False,
+    # Names of published decisions ("[ECLI: …], Sydhavens Sten & Grus - Rn. 48") are public.
+    postprocess=lambda text, start, end: None if _CITATION_NEAR.search(text, max(0, start - 80), min(len(text), end + 15))
+    else (start, end),
+)
+_CITATION_NEAR = re.compile(r"ECLI|Rn\.|Rs\.|C-\d+/\d+|T-\d+/\d+")
+_TRADE_JOINERS = {"&", "+", "und", "Partner", "Söhne", "Sohn", "Gebr.", "Gebrüder"}
+_ENGLISH_WORDS = {"safety", "industrial", "global", "general", "advanced", "digital", "smart", "data", "green", "blue",
+                  "new", "international", "european", "german", "national", "united", "first", "best", "power", "energy",
+                  "privileged", "confidential", "private", "strictly", "terms", "conditions", "research", "development",
+                  "mergers", "acquisitions", "sales", "marketing", "health", "legal", "trade", "secrets"}
+
+
+class CodenameListRecognizer:
+    """Code names in an assignment list after "Decknamen"/"Codenamen": 'Käuferin = "Bergkristall"'."""
+
+    name = "project_name_list"
+    languages: frozenset[str] = frozenset()
+    _cue = re.compile(r"(?i:\b(?:Deck|Code|Projekt)namen?\b)")
+    _assign = re.compile(r"[=:]\s?[„\"“](?P<v>[A-ZÄÖÜ][\w-]{2,25})[“\"”]")
+
+    def analyze(self, text: str, language: str) -> Iterable[Detection]:
+        for cue in self._cue.finditer(text):
+            end = text.find("\n\n", cue.end())
+            end = len(text) if end < 0 else min(end, cue.end() + 400)
+            for m in self._assign.finditer(text, cue.end(), end):
+                yield make_detection("project_name", Category.PERSONAL_DATA, m.start("v"), m.end("v"), m.group("v"), 0.75,
+                                     self.name)
+
+
+CODENAME_LIST = CodenameListRecognizer()
+
 # Parties of a matter: "Lindqvist ./. Hartmannsgruber", "Hans Meier ./. Petra Kurz", "In Sachen Wolf ./. Bach".
 _PARTY_SIDE = rf"(?:{_NAME}[ ])?{_NAME}"
 
@@ -1676,7 +1800,8 @@ def builtin_recognizers() -> list:
         LICENSE_PLATE, PERSON_FIELD, SIGNATURE, TABLE_NAMES, JSON_FIELDS, HANDLE, PROFILE_URL, BIRTH_NAME, MONEY_WORDS, CARD_DETAILS, PASSWORD,
         LOWER_ADDRESS, CHAT_SPEAKER, ADDRESS_FIELD, FOREIGN_ADDRESS, IP_ADDRESS,
         MAC_ADDRESS, OBFUSCATED_EMAIL, BIC_CONTEXT, PLATE_CONTEXT, LOWER_STREET, CHAT_NAMES, KIN_NAMES, PARTY_NAMES,
-        BIRTH_PLACE, TEMPORAL_PHRASE, HEADER_NAMES, ALIAS_NAMES, AGE_NAMES, SQL_INSERT, PROJECT_NAME, DEFINED_TERMS, FOREIGN_SCRIPT_NAMES, DIALECT_NAMES,
+        BIRTH_PLACE, TEMPORAL_PHRASE, HEADER_NAMES, ALIAS_NAMES, AGE_NAMES, SQL_INSERT, PROJECT_NAME, DEFINED_TERMS, FOREIGN_SCRIPT_NAMES, DIALECT_NAMES, FAMILY_NAMES, NICKNAMES, SCHOOLS,
+        REGISTER_PERSONS, FIRMS_WITHOUT_FORM, CODENAME_LIST,
         NUMBER,
     ]
 
