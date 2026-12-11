@@ -144,3 +144,53 @@ def test_sources_reports_playground_policy_and_removed_routes_are_gone(tmp_path)
     for method, path in (("get", "/v1/conversations"), ("get", "/v1/prompts"), ("post", "/v1/chat/completions"),
                          ("get", "/v1/gateway"), ("get", "/v1/proxy")):
         assert getattr(c, method)(path, headers=s).status_code == 404, path
+
+
+def _wait_export(c, s, url):
+    import time
+    for _ in range(200):
+        st = c.get(f"{url}/export", headers=s).json()
+        if st and st["state"] != "running":
+            return st
+        time.sleep(0.05)
+    raise AssertionError("export did not finish")
+
+
+def test_export_writes_whole_protected_csv_with_consistent_placeholders(tmp_path):
+    import csv
+    import io
+
+    _, c, s = _app(tmp_path)
+    key = {"Authorization": f"Bearer {KEY}"}
+    rows = "".join(f"Max;Mustermann;max{i}@example.org;Mustermann ruft an {i}\n" for i in range(450))
+    ds = c.post("/v1/playground/datasets", headers=s,
+                json={"name": "kunden.csv", "csv": "vorname;nachname;email;notiz\n" + rows}).json()
+    url = f"/v1/playground/datasets/{ds['id']}"
+    assert c.get(f"{url}/export", headers=s).json() is None
+    assert c.get(f"{url}/export/csv", headers=s).status_code == 404
+    c.put(f"{url}/columns", headers=s, json={"hidden": ["vorname"]})
+
+    r = c.post(f"{url}/export", headers=s, json={})
+    assert r.status_code == 202 and r.json()["total"] == 450
+    st = _wait_export(c, s, url)
+    assert st["state"] == "done" and st["done"] == 450 and st["columns"] == ["nachname", "email", "notiz"]
+
+    f = c.get(f"{url}/export/csv", headers=s)
+    assert f.status_code == 200 and 'filename="kunden-anonymized.csv"' in f.headers["content-disposition"]
+    text = f.content.decode("utf-8-sig")
+    out = list(csv.reader(io.StringIO(text), delimiter=";"))
+    assert out[0] == ["nachname", "email", "notiz"] and len(out) == 451
+    assert "Mustermann" not in text and "example.org" not in text and "Max" not in text
+    # one vault for the whole file: the surname has the same placeholder in the first and the last row
+    assert out[1][0] == out[-1][0] and out[1][0] in out[-1][2]
+
+    # search narrows the export; API keys get nothing
+    st = (c.post(f"{url}/export", headers=s, json={"query": "ruft an 44"}), _wait_export(c, s, url))[1]
+    assert st["done"] == st["total"] == 11  # 44 and 440..449
+    assert c.post(f"{url}/export", headers=key, json={}).status_code in (401, 403)
+    assert c.get(f"{url}/export/csv", headers=key).status_code in (401, 403)
+
+    # deleting the upload removes the export file
+    path = next((tmp_path / "playground-exports").glob("*.csv"))
+    assert c.delete(url, headers=s).status_code == 204
+    assert not path.exists()

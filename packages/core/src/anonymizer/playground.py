@@ -21,9 +21,11 @@ import csv
 import io
 import json
 import sqlite3
+import tempfile
 import threading
 import time
 import uuid
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
@@ -40,6 +42,8 @@ MAX_COLUMNS = 100
 MAX_LIMIT = 100
 # Part of the stored dashboard views' key: bump it when detection or filtering changes, so pages anonymized
 # by an older version are computed again instead of shown from the store.
+EXPORT_CHUNK = 200      # rows read from the store per step
+EXPORT_CHUNK_CHARS = 200_000  # JSON characters per filter call (the filter withholds results above 500k)
 _CACHE_REV = 4
 _SEP = "\x1f"
 
@@ -160,6 +164,38 @@ class PlaygroundStore:
                     total += 1
             return total, out
 
+    def scan(self, dataset_id: str, needle: str, columns: list[str], after: int,
+             limit: int) -> list[tuple[int, dict[str, str]]]:
+        """Up to ``limit`` matching rows with ``idx > after``, in upload order (for exports page by page).
+        Like ``search``: SQLite pre-filters on all columns, Python checks ``columns``."""
+        needle = needle.replace(_SEP, "")
+        where, args = "dataset_id = ? AND idx > ?", [dataset_id, after]
+        if needle:
+            where += " AND instr(search, ?) > 0"
+            args.append(needle)
+        out: list[tuple[int, dict[str, str]]] = []
+        while len(out) < limit:
+            with self._lock:
+                batch = self._db.execute(f"SELECT idx, data FROM dataset_rows WHERE {where} ORDER BY idx LIMIT ?",
+                                         [*args, limit]).fetchall()
+            if not batch:
+                break
+            for i, d in batch:
+                r = json.loads(d)
+                if not needle or any(needle in (r.get(c) or "").lower() for c in columns):
+                    out.append((i, r))
+            args[1] = batch[-1][0]
+            if not needle:
+                break
+        return out[:limit]
+
+    def count(self, dataset_id: str, needle: str, columns: list[str]) -> int:
+        if not needle:
+            with self._lock:
+                row = self._db.execute("SELECT rows FROM datasets WHERE id = ?", (dataset_id,)).fetchone()
+            return row[0] if row else 0
+        return self.search(dataset_id, needle, columns, 0, 1)[0]
+
     def delete(self, org_id: str, dataset_id: str) -> bool:
         with self._lock:
             n = self._db.execute("DELETE FROM datasets WHERE org_id = ? AND id = ?", (org_id, dataset_id)).rowcount
@@ -231,8 +267,17 @@ def parse_csv(data: bytes | str) -> tuple[list[str], list[dict[str, str]]]:
 
 class PlaygroundService:
     def __init__(self, store: PlaygroundStore, pipeline_factory: Callable[[Any], Any], policy: str,
-                 traces: TraceStore | None = None, audit=None, destination: str = "external") -> None:
+                 traces: TraceStore | None = None, audit=None, destination: str = "external",
+                 export_dir: str | Path | None = None) -> None:
         self.store = store
+        # Finished exports live here until replaced, cancelled or their upload is deleted; leftovers from an
+        # earlier run are removed (the job list is in memory only).
+        self.export_dir = Path(export_dir) if export_dir else Path(tempfile.mkdtemp(prefix="anonymizer-exports-"))
+        if self.export_dir.exists():
+            for old in self.export_dir.glob("*.csv"):
+                old.unlink(missing_ok=True)
+        self._exports: dict[str, _Export] = {}
+        self._exports_lock = threading.Lock()
         self.pipeline_factory = pipeline_factory
         self.policy = policy
         self.traces = traces
@@ -282,7 +327,141 @@ class PlaygroundService:
     def delete(self, principal: Principal, dataset_id: str) -> None:
         if not self.store.delete(principal.org_id, dataset_id):
             raise PlaygroundError("dataset not found", 404)
+        self._drop_export(dataset_id)
         self._audit(principal, "delete", dataset_id, None)
+
+    # -- export (the whole protected upload as CSV) --------------------------------------------
+    def start_export(self, principal: Principal, dataset_id: str, query: str | None = None) -> dict:
+        """Protect every matching row (visible columns) in the background and write it as CSV. One vault for
+        the whole file, so the same value gets the same placeholder in every row. One export per dataset
+        (a new one replaces the old file) and one running at a time, so the dashboard stays responsive."""
+        ds = self.store.get(principal.org_id, dataset_id)
+        if ds is None:
+            raise PlaygroundError("dataset not found", 404)
+        with self._exports_lock:
+            running = [e for e in self._exports.values() if e.state == "running"]
+            if running:
+                same = running[0].dataset_id == dataset_id
+                raise PlaygroundError("an export of this upload is already running" if same else
+                                      "another export is running; wait for it or cancel it first", 409)
+            self._drop_export(dataset_id, locked=True)
+            cols = _visible(ds)
+            needle = (query or "").strip().lower()
+            job = _Export(org_id=principal.org_id, dataset_id=dataset_id, name=ds["name"], query=needle,
+                          columns=cols, path=self.export_dir / f"{dataset_id}-{uuid.uuid4().hex[:8]}.csv",
+                          total=self.store.count(dataset_id, needle, cols))
+            self._exports[dataset_id] = job
+        self._audit(principal, "export", dataset_id, {"query": bool(needle), "rows": job.total, "columns": cols})
+        threading.Thread(target=self._run_export, args=(principal, job), daemon=True,
+                         name=f"playground-export-{dataset_id}").start()
+        return job.status()
+
+    def export_status(self, principal: Principal, dataset_id: str) -> dict | None:
+        job = self._exports.get(dataset_id)
+        return job.status() if job and job.org_id == principal.org_id else None
+
+    def cancel_export(self, principal: Principal, dataset_id: str) -> None:
+        job = self._exports.get(dataset_id)
+        if not job or job.org_id != principal.org_id:
+            raise PlaygroundError("no export for this upload", 404)
+        if job.state == "running":
+            job.cancel = True  # the worker stops after the current chunk and removes the file
+        else:
+            self._drop_export(dataset_id)
+
+    def export_file(self, principal: Principal, dataset_id: str) -> tuple[Path, str]:
+        job = self._exports.get(dataset_id)
+        if not job or job.org_id != principal.org_id or job.state != "done" or not job.path.exists():
+            raise PlaygroundError("no finished export for this upload", 404)
+        stem = job.name[:-4] if job.name.lower().endswith(".csv") else job.name
+        return job.path, f"{stem}-anonymized.csv"
+
+    def _drop_export(self, dataset_id: str, locked: bool = False) -> None:
+        if not locked:
+            with self._exports_lock:
+                return self._drop_export(dataset_id, locked=True)
+        job = self._exports.get(dataset_id)
+        if job is None:
+            return
+        if job.state == "running":
+            job.cancel = True
+            return  # the worker removes its own file
+        self._exports.pop(dataset_id, None)
+        job.path.unlink(missing_ok=True)
+
+    def _run_export(self, principal: Principal, job: _Export) -> None:
+        t0 = time.perf_counter()
+        pipeline = self.pipeline_factory(InMemoryVault(VaultKey.generate()))
+        filt = ResultFilter(pipeline, self.destination, f"{principal.org_id}\x1fplayground:{job.dataset_id}",
+                            observe=False, hints=DEFAULT_FIELD_HINTS, known=KnownValues())
+        values = changed = withheld = 0
+        entities: dict[str, int] = {}
+        try:
+            self.export_dir.mkdir(parents=True, exist_ok=True)
+            # utf-8-sig and ";" like the chatbot sessions export, so Excel opens it directly.
+            with job.path.open("w", encoding="utf-8-sig", newline="") as f:
+                out = csv.writer(f, delimiter=";")
+                out.writerow(job.columns)
+                after = -1
+                while not job.cancel:
+                    page = self.store.scan(job.dataset_id, job.query, job.columns, after, EXPORT_CHUNK)
+                    if not page:
+                        break
+                    after = page[-1][0]
+                    # Chunks stay well below the filter's size limit; a single huge row is protected alone.
+                    for chunk in _chunks([{c: r.get(c, "") for c in job.columns} for _, r in page]):
+                        raw = types.CallToolResult(content=[types.TextContent(
+                            type="text", text=json.dumps(chunk, ensure_ascii=False))])
+                        result, report = filt.apply(raw)
+                        values += report.values
+                        changed += report.changed
+                        withheld += report.withheld
+                        for part in report.parts:
+                            for c in part.content:
+                                for rep in c.replacements:
+                                    entities[rep.type] = entities.get(rep.type, 0) + 1
+                        text = result.content[0].text if result.content and isinstance(
+                            result.content[0], types.TextContent) else ""
+                        try:
+                            protected = json.loads(text)
+                        except ValueError:
+                            protected = None
+                        if not isinstance(protected, list) or len(protected) != len(chunk):
+                            protected = [{c: "[WITHHELD]" for c in job.columns} for _ in chunk]
+                        for row in protected:
+                            out.writerow([_cell(row.get(c)) if isinstance(row, dict) else "[WITHHELD]"
+                                          for c in job.columns])
+                        job.done += len(chunk)
+            if job.cancel:
+                job.state = "cancelled"
+                job.path.unlink(missing_ok=True)
+                with self._exports_lock:
+                    if self._exports.get(job.dataset_id) is job:
+                        self._exports.pop(job.dataset_id, None)
+            else:
+                job.size = job.path.stat().st_size
+                job.state = "done"
+        except Exception as exc:  # noqa: BLE001 - reported to the dashboard; the file is incomplete
+            job.state, job.error = "error", f"{type(exc).__name__}: {exc}"[:300]
+            job.path.unlink(missing_ok=True)
+        job.finished_at = time.time()
+        latency = round((time.perf_counter() - t0) * 1000, 1)
+        if self.traces is not None:
+            trace = Trace(
+                route="/v1/playground",
+                provider="playground", model=job.name, mode="enforce", latency_ms=latency,
+                entity_counts=entities, upstream="playground", tool="export", resource=job.dataset_id,
+                client="dashboard", actor=principal.label,
+                steps=[TraceStep(name="Export", detail=f"{job.done} of {job.total} row(s) · {len(job.columns)} column(s)"
+                                                       f"{' for ' + repr(job.query) if job.query else ''} · {job.state}",
+                                 status="ok" if job.state == "done" else "warning"),
+                       TraceStep(name="Privacy detection", detail=f"{values} values analysed · {changed} changed"),
+                       TraceStep(name="Policy evaluation", detail=f"{self.policy} · {withheld} value(s) withheld",
+                                 status="blocked" if withheld else "ok")])
+            try:
+                self.traces.add(trace, principal.org_id)
+            except Exception:  # noqa: BLE001 - the export itself is done
+                pass
 
     # -- query ---------------------------------------------------------------------------------
     def query(self, principal: Principal, dataset_id: str, query: str | None = None,
@@ -379,3 +558,45 @@ def _replacements(report) -> list[dict[str, Any]]:
                 out.append({"type": r.type, "original": r.original, "replacement": r.replacement,
                             "field": c.label, "method": r.method})
     return out
+
+
+@dataclass
+class _Export:
+    org_id: str
+    dataset_id: str
+    name: str
+    query: str
+    columns: list[str]
+    path: Path
+    total: int
+    done: int = 0
+    state: str = "running"  # running | done | error | cancelled
+    error: str | None = None
+    size: int | None = None
+    cancel: bool = False
+    started_at: float = field(default_factory=time.time)
+    finished_at: float | None = None
+
+    def status(self) -> dict[str, Any]:
+        return {"dataset_id": self.dataset_id, "state": self.state, "done": self.done, "total": self.total,
+                "query": self.query, "columns": self.columns, "error": self.error, "size": self.size,
+                "started_at": self.started_at, "finished_at": self.finished_at}
+
+
+def _chunks(rows: list[dict[str, str]]):
+    """Rows in groups that stay below EXPORT_CHUNK_CHARS as JSON (at least one row per group)."""
+    group: list[dict[str, str]] = []
+    size = 0
+    for r in rows:
+        n = len(json.dumps(r, ensure_ascii=False)) + 1
+        if group and size + n > EXPORT_CHUNK_CHARS:
+            yield group
+            group, size = [], 0
+        group.append(r)
+        size += n
+    if group:
+        yield group
+
+
+def _cell(v: Any) -> str:
+    return "" if v is None else v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)

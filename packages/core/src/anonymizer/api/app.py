@@ -28,6 +28,7 @@ from contextlib import asynccontextmanager
 import threading
 import time
 import uuid
+from pathlib import Path
 from collections import defaultdict, deque
 from typing import Annotated
 
@@ -35,7 +36,7 @@ import base64
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import ValidationError
 
 import anonymizer
@@ -44,7 +45,7 @@ from anonymizer.accounts import DEFAULT_ORG, AccountError, AccountStore, Princip
 from anonymizer.api.schemas import (
     AnonymizeRequest, ApiKeyCreate, ClassifyRequest, DetectionOut, DryRunRequest, DryRunResult, LoginRequest, PolicyTestRequest, PolicyTestResult, MemberCreate,
     MemberUpdate, OrganizationUpdate, PasswordChange, PolicyCreate, PolicySummary,
-    FeedbackCreate, PlaygroundColumns, PlaygroundQuery, PlaygroundUpload, ProtectRequest, ProtectResponse, RestoreRequest, ScanResponse, TextRequest,
+    FeedbackCreate, PlaygroundColumns, PlaygroundExport, PlaygroundQuery, PlaygroundUpload, ProtectRequest, ProtectResponse, RestoreRequest, ScanResponse, TextRequest,
 )
 from anonymizer.audit import AuditLog
 from anonymizer.api.settings import Settings
@@ -101,6 +102,8 @@ class State:
             lambda vault: Pipeline(self.policies.effective(self.playground_policy), detector=self.detector,
                                    classifier=self.classifier, vault=vault),
             self.playground_policy, traces=self.traces, audit=self.audit,
+            export_dir=None if settings.playground_db == ":memory:"
+            else Path(settings.playground_db).parent / "playground-exports",
         )
         self.feedback = FeedbackStore(settings.feedback_db)
     def _retention(self, org_id: str) -> int | None:
@@ -721,6 +724,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Hide columns of an upload. Hidden columns stay stored but are never searched, shown or sent,
         neither in the dashboard nor over MCP. Dashboard sessions only."""
         return state.playground.set_hidden(p, dataset_id, req.hidden)
+
+    @app.post("/v1/playground/datasets/{dataset_id}/export", status_code=202, tags=["playground"])
+    def start_dataset_export(dataset_id: str, req: PlaygroundExport, p: SessionUser) -> dict:
+        """Protect all matching rows (visible columns) in the background; poll GET .../export, then download
+        GET .../export/csv. Placeholders are consistent across the whole file. Dashboard sessions only."""
+        return state.playground.start_export(p, dataset_id, req.query)
+
+    @app.get("/v1/playground/datasets/{dataset_id}/export", tags=["playground"])
+    def dataset_export_status(dataset_id: str, p: SessionUser) -> dict | None:
+        return state.playground.export_status(p, dataset_id)
+
+    @app.delete("/v1/playground/datasets/{dataset_id}/export", status_code=204, tags=["playground"])
+    def cancel_dataset_export(dataset_id: str, p: SessionUser) -> None:
+        state.playground.cancel_export(p, dataset_id)
+
+    @app.get("/v1/playground/datasets/{dataset_id}/export/csv", tags=["playground"])
+    def download_dataset_export(dataset_id: str, p: SessionUser) -> FileResponse:
+        path, filename = state.playground.export_file(p, dataset_id)
+        return FileResponse(path, media_type="text/csv; charset=utf-8", filename=filename)
 
     @app.post("/v1/playground/datasets/{dataset_id}/query", tags=["playground"])
     def query_dataset(dataset_id: str, req: PlaygroundQuery, p: User) -> dict:

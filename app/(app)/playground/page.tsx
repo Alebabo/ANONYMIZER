@@ -10,7 +10,7 @@ import { getDatasets, queryDataset, type Dataset, type PlaygroundResult } from "
 import { cn } from "@/lib/utils";
 import { InlineDiff } from "@/components/inline-diff";
 import { Process } from "./process";
-import { ColumnPicker, DeleteDataset, UploadForm } from "./upload-form";
+import { ColumnPicker, DeleteDataset, ExportButton, UploadForm } from "./upload-form";
 
 export const dynamic = "force-dynamic";
 
@@ -121,11 +121,11 @@ async function ResultLoader({ ds, q, view, link, offset, limit }: {
 }) {
   const result = (await queryDataset(ds.id, { query: q, limit, offset })).data;
   if (!result) return <p className="text-muted-foreground text-xs">Dataset not found.</p>;
-  return <Result ds={ds} r={result} view={view} link={link} offset={offset} limit={limit} />;
+  return <Result ds={ds} r={result} q={q ?? ""} view={view} link={link} offset={offset} limit={limit} />;
 }
 
-function Result({ ds, r, view, link, offset, limit }: {
-  ds: Dataset; r: PlaygroundResult; view: string; link: (o: Partial<Params>) => string; offset: number; limit: number;
+function Result({ ds, r, q, view, link, offset, limit }: {
+  ds: Dataset; r: PlaygroundResult; q: string; view: string; link: (o: Partial<Params>) => string; offset: number; limit: number;
 }) {
   const sent = Array.isArray(r.rows) ? r.rows : null;
   const orig = r.original ?? [];
@@ -137,7 +137,7 @@ function Result({ ds, r, view, link, offset, limit }: {
         <Chip label="Shown">{r.matched ? `${offset + 1}–${Math.min(offset + limit, r.matched)}` : "0"}</Chip>
         {Object.entries(r.entities ?? {}).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).map(([k, n]) => <Chip key={k}>{k} {n}</Chip>)}
         {!!r.withheld && <Chip className="bg-light-red text-dark-red">{r.withheld} withheld</Chip>}
-        <span className="ml-auto"><DeleteDataset id={ds.id} /></span>
+        <span className="ml-auto inline-flex items-center gap-2"><ExportButton id={ds.id} query={q} /><DeleteDataset id={ds.id} /></span>
       </div>
 
 

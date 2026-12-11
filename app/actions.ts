@@ -167,6 +167,36 @@ export async function setHiddenColumns(_: ActionState, form: FormData): Promise<
   }, "/playground");
 }
 
+/** Background export of a whole upload as protected CSV (see the export button on the CSV page). */
+export type ExportStatus = {
+  dataset_id: string; state: "running" | "done" | "error" | "cancelled"; done: number; total: number;
+  query: string; columns: string[]; error: string | null; size: number | null; started_at: number; finished_at: number | null;
+};
+type ExportResult = { status?: ExportStatus | null; error?: string };
+
+const exportCall = async (fn: () => Promise<ExportStatus | null | void>): Promise<ExportResult> => {
+  if (isDemo()) return { error: DEMO.error };
+  try {
+    return { status: (await fn()) ?? null };
+  } catch (e) {
+    if (e instanceof ApiError) return { error: e.message };
+    throw e;
+  }
+};
+const exportUrl = (id: string) => `/v1/playground/datasets/${encodeURIComponent(id)}/export`;
+
+export async function startExport(id: string, query: string): Promise<ExportResult> {
+  return exportCall(() => api<ExportStatus>(exportUrl(id), { method: "POST", body: JSON.stringify({ query: query || null }) }));
+}
+
+export async function exportStatus(id: string): Promise<ExportResult> {
+  return exportCall(() => api<ExportStatus | null>(exportUrl(id)));
+}
+
+export async function cancelExport(id: string): Promise<ExportResult> {
+  return exportCall(async () => { await api(exportUrl(id), { method: "DELETE" }); return null; });
+}
+
 // -- policies --------------------------------------------------------------------------------
 /** Simple editor: "test" compares the edited policy with the saved one on a sample text, "save" stores it as the next version. */
 export async function editPolicy(_: ActionState, form: FormData): Promise<ActionState> {

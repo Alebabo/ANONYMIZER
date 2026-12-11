@@ -184,6 +184,10 @@ class PlaygroundColumns(_Strict):
     hidden: list[str] = Field(default_factory=list, max_length=200)
 
 
+class PlaygroundExport(_Strict):
+    query: str | None = Field(default=None, max_length=200)
+
+
 class PlaygroundQuery(_Strict):
     query: str | None = Field(default=None, max_length=200)
     columns: list[str] | None = Field(default=None, max_length=100)
